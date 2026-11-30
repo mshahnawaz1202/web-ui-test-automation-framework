@@ -5,7 +5,7 @@ from pytest_bdd import given, parsers, scenario, then, when
 from blog.models import Post
 from users.models import Profile
 
-pytestmark = [pytest.mark.django_db, pytest.mark.bdd]
+pytestmark = [pytest.mark.django_db, pytest.mark.bdd, pytest.mark.api_bdd]
 
 PASSWORD = "StrongPass!2345"
 

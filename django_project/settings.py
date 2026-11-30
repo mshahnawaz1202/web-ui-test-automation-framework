@@ -19,8 +19,11 @@ BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/3.0/howto/deployment/checklist/
 
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = "$2kl6rg&@r=@5ti6-35b08ru$+w0dy46q$b__uxk*)y+hs*0hb"
+# Development fallback only.  Set DJANGO_SECRET_KEY from a GitHub secret in CI
+# and in any deployed environment; never commit a real secret.
+SECRET_KEY = os.environ.get(
+    "DJANGO_SECRET_KEY", "development-only-secret-key-change-in-production"
+)
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
@@ -82,7 +85,7 @@ WSGI_APPLICATION = "django_project.wsgi.application"
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.sqlite3",
-        "NAME": os.path.join(BASE_DIR, "db.sqlite3"),
+        "NAME": os.environ.get("DJANGO_DB_NAME", os.path.join(BASE_DIR, "db.sqlite3")),
     }
 }
 

@@ -1,0 +1,79 @@
+name: CI - Web UI Test Automation Framework
+
+on:
+  push:
+    branches: [main, testcases, pytest, phase2-implementation]
+  pull_request:
+    branches: [main, testcases, pytest, phase2-implementation]
+    types: [opened, synchronize, reopened]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  DJANGO_SETTINGS_MODULE: django_project.settings
+  DJANGO_ALLOW_ASYNC_UNSAFE: "true"
+  DJANGO_SECRET_KEY: ${{ secrets.DJANGO_SECRET_KEY || 'ci-only-not-a-production-secret' }}
+
+jobs:
+  django-checks:
+    name: Django checks and migrations
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install application dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+      - name: Django system checks
+        run: python manage.py check
+      - name: Apply migrations
+        run: python manage.py migrate --noinput
+
+  tests:
+    name: Tests (${{ matrix.browser }})
+    runs-on: ubuntu-22.04
+    needs: django-checks
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt -r requirements-test.txt
+      - name: Install Playwright browser and system dependencies
+        run: python -m playwright install --with-deps ${{ matrix.browser }}
+      - name: Run Django system checks
+        run: python manage.py check
+      - name: Apply migrations
+        run: python manage.py migrate --noinput
+      - name: Run full test suite
+        run: python -m pytest --browser ${{ matrix.browser }}
+      - name: Upload Allure results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-results-${{ matrix.browser }}
+          path: allure-results/
+          if-no-files-found: warn
+      - name: Upload execution logs and failure screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: diagnostics-${{ matrix.browser }}
+          path: |
+            reports/
+            test-results/
+          if-no-files-found: warn

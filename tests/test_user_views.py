@@ -130,7 +130,8 @@ def test_py_031_anonymous_profile_redirects_to_login(client):
 
 def test_py_032_authenticated_profile_displays_user_details(client, user):
     """PY-032: The authenticated profile page shows image, username and email."""
-    profile = Profile.objects.create(user=user)
+    # The post-save signal already created this user's profile.
+    profile = Profile.objects.get(user=user)
     client.force_login(user)
 
     response = client.get(reverse("profile"))

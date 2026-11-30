@@ -152,6 +152,21 @@ def _attach_page_diagnostics(item: pytest.Item) -> None:
     if state_lines:
         _attach_text("page state at failure", "\n".join(state_lines))
 
+    # Browser details are useful when the same test behaves differently across
+    # the supported engines.  Like the screenshot, this is best-effort only.
+    try:
+        browser = page.context.browser
+        if browser is not None:
+            user_agent = page.evaluate("() => navigator.userAgent")
+            _attach_text(
+                "browser information",
+                f"engine: {browser.browser_type.name}\n"
+                f"version: {browser.version}\n"
+                f"user agent: {user_agent}",
+            )
+    except Exception as error:  # noqa: BLE001 - diagnostics must not raise
+        RUN_LOGGER.warning("browser info attachment skipped: %s", error)
+
 
 def _attach_captured_output(item: pytest.Item, report: pytest.TestReport) -> None:
     if getattr(item, "_framework_output_attached", False):
@@ -328,6 +343,8 @@ def pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:
         "Browser mode": browser_mode,
         "Application under test": "Django live_server fixture",
         "Database": "pytest-django test database (SQLite)",
+        "Test data sources": "Excel workbook, Django ORM database",
+        "Run log": str(RUN_LOG_PATH.relative_to(PROJECT_ROOT)),
     }
 
     categories = [

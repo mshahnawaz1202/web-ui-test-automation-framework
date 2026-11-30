@@ -7,6 +7,7 @@ pytestmark = pytest.mark.django_db
 
 def test_py_004_profile_str_returns_username_profile(user):
     """PY-004: Profile.__str__ returns '<username> Profile'."""
-    profile = Profile.objects.create(user=user)
+    # The post-save signal creates the profile; use that single profile.
+    profile = Profile.objects.get(user=user)
 
     assert str(profile) == "alice Profile"

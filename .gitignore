@@ -1,4 +1,26 @@
-.venv
-allure-results
-allure-report
-reports
+# Python bytecode and caches (never commit these)
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+
+# Virtual environments and pytest cache
+.venv/
+venv/
+.pytest_cache/
+
+# Test reports, logs and browser artifacts
+allure-results/
+allure-report/
+reports/
+test-results/
+playwright-report/
+
+# Local databases and uploaded media
+db.sqlite3
+*.sqlite3
+media/
+staticfiles/
+
+# Local editor/tool configuration
+.mcp.json

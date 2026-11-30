@@ -1,6 +1,5 @@
 import pytest
 from django.contrib.auth import get_user_model
-from django.db.models.signals import post_save
 
 from users.models import Profile
 
@@ -31,21 +30,19 @@ def test_py_006_saving_existing_user_does_not_create_second_profile():
         email="existing@example.com",
         password="StrongPass!2345",
     )
-    # Precondition from the documentation: an existing user and profile.
-    Profile.objects.create(user=user)
+    # Precondition from the documentation: an existing user and profile.  The
+    # post-save receiver already created the profile, so retrieve it instead of
+    # inserting a second row (the OneToOneField forbids that).
+    profile = Profile.objects.get(user=user)
 
-    # Import and call the receiver directly for the created=False branch.
-    # Disconnect it immediately so the import does not change application
-    # behaviour for other tests in this process.
+    # Call the receiver directly for both branches.  The connected receiver
+    # stays connected, so application wiring is unchanged for other tests.
     from users.signals import create_profile
 
-    post_save.disconnect(create_profile, sender=get_user_model())
-    try:
-        create_profile(sender=get_user_model(), instance=user, created=False)
-        user.save()
-    finally:
-        # Keep the receiver disconnected: the application never imports this
-        # module, so this preserves the real runtime wiring for later tests.
-        post_save.disconnect(create_profile, sender=get_user_model())
+    create_profile(sender=get_user_model(), instance=user, created=False)
+    user.save()
+    # Re-invoking the created=True branch must also stay idempotent.
+    create_profile(sender=get_user_model(), instance=user, created=True)
 
     assert Profile.objects.filter(user=user).count() == 1
+    assert Profile.objects.get(user=user).pk == profile.pk
