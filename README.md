@@ -5,6 +5,51 @@ Playwright (Python) browser-automation framework with Page Object Model, BDD/Ghe
 Excel and database test data, Allure reporting, and GitHub Actions CI. Browser
 automation supports Chromium, Firefox and WebKit (cross-browser).
 
+## Table of contents
+
+- [Quick start](#quick-start)
+- [1. Project overview and objectives](#1-project-overview-and-objectives)
+- [2. Technologies](#2-technologies)
+- [3. Folder structure](#3-folder-structure)
+- [4. Prerequisites and installation](#4-prerequisites-and-installation)
+- [5. Environment configuration](#5-environment-configuration)
+- [6. Running tests](#6-running-tests)
+- [7. Page Object Model](#7-page-object-model)
+- [8. BDD, Gherkin and Playwright](#8-bdd-gherkin-and-playwright)
+- [9. Test data management](#9-test-data-management)
+- [10. Allure reporting](#10-allure-reporting)
+- [11. Example scenarios](#11-example-scenarios)
+- [12. How to add tests](#12-how-to-add-tests)
+- [13. GitHub Actions, branches and pull requests](#13-github-actions-branches-and-pull-requests)
+- [14. Troubleshooting](#14-troubleshooting)
+
+## Quick start
+
+The fastest way to set up the environment is the tracked setup script:
+
+```bash
+# Linux / macOS / Git Bash
+bash ./setup_environment.sh
+```
+
+```powershell
+# Windows
+powershell -ExecutionPolicy Bypass -File .\setup_environment.ps1
+```
+
+It creates/reuses `.venv`, installs application and test dependencies, installs
+Chromium, Firefox and WebKit, runs Django checks/migrations, and prepares
+`allure-results/` and `reports/`. Then run:
+
+```powershell
+python -m pytest                     # all 134 tests at once
+python -m pytest -m ui               # UI tests only
+allure generate allure-results -o allure-report --clean
+```
+
+See [§4](#4-prerequisites-and-installation) for manual setup and
+[§6](#6-running-tests) for all execution options.
+
 ## 1. Project overview and objectives
 
 The application is a small Django blog (users, registration, login, profile, posts, search).
