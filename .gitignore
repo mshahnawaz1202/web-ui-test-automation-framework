@@ -11,6 +11,7 @@ venv/
 
 # Test reports, logs and browser artifacts
 PROJECT_PHASE_2_REPORT.pdf
+PROJECT_PHASE_2_REPORT.docx
 allure-results/
 allure-report/
 allure-single/
