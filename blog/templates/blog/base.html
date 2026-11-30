@@ -52,6 +52,10 @@
         </div>
       </nav>
     <main role="main" class="container">
+      <form class="form-inline my-3 search-form" action="{% url 'blog-search' %}" method="get" novalidate>
+        <input class="form-control mr-sm-2" type="search" name="q" placeholder="Search posts" aria-label="Search posts">
+        <button class="btn btn-outline-info my-2 my-sm-0" type="submit">Search</button>
+      </form>
       <div class="row">
         <div class="col-md-8">
           {% if messages %}

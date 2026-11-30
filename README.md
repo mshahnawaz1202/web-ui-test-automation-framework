@@ -1,253 +1,194 @@
-# Django Blog App
+# Building a Web UI Test Automation Framework
 
+A university Software Testing Phase 2 project: a Django blog application exercised by a
+Playwright (Python) browser-automation framework with Page Object Model, BDD/Gherkin,
+Excel and database test data, Allure reporting, and GitHub Actions CI.
 
+## 1. Project overview and objectives
 
-### Development 👨‍💻
-**Note:** Use Python 3.12 for the recommended Windows setup.
+The application is a small Django blog (users, registration, login, profile, posts, search).
+The framework demonstrates: web UI automation across Chromium/Firefox/WebKit, modular and
+reusable test architecture, BDD with Gherkin, data-driven execution from Excel and the
+Django ORM, failure diagnostics, and automated CI on push/pull request/merge.
 
-### Windows Environment Setup 🚀
+## 2. Technologies
 
-Open PowerShell in the project directory.
+Python 3.12, Django 4.2, pytest 8, pytest-django, pytest-bdd, pytest-playwright,
+Playwright 1.55, Allure-pytest, openpyxl, GitHub Actions.
 
-Create a virtual environment:
+## 3. Folder structure
 
-```powershell
-py -3.12 -m venv venv
+```
+.
+├── blog/                      Django blog app (models, views, search, templates)
+├── users/                     Django users app (models, signal, views, templates)
+├── django_project/            Settings and URLs
+├── tests/
+│   ├── pages/                 Page Object Model (BasePage, LoginPage, ... / Navbar)
+│   ├── config/browser_config.py   Central browser configuration
+│   ├── data/                  Excel + database providers and sample workbook
+│   ├── ui/test_ui.py          Playwright UI tests using page objects
+│   ├── bdd/
+│   │   ├── test_bdd.py        Django-client BDD scenarios (api_bdd)
+│   │   └── browser/           Playwright-driven Gherkin scenarios (browser_bdd)
+│   ├── test_*.py              Unit/integration and data-provider tests
+│   ├── conftest.py            Shared fixtures, browser env config, markers
+│   └── browser_support.py     Shared CDN rewrite fixture
+├── conftest.py                Allure metadata, logs, screenshots, summaries
+├── pytest.ini                 Pytest configuration and markers
+├── requirements*.txt          Application and test dependencies
+└── .github/workflows/ci.yml   CI workflow
 ```
 
-Activate the environment:
+## 4. Prerequisites and installation
 
 ```powershell
-.\venv\Scripts\Activate.ps1
-```
-
-If PowerShell blocks script execution, enable it for the current process:
-
-```powershell
-Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
-.\venv\Scripts\Activate.ps1
-```
-
-Install the project dependencies:
-
-```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\Activate.ps1          # if blocked: Set-ExecutionPolicy -Scope Process Bypass
 python -m pip install --upgrade pip
-python -m pip install -r requirements.txt
-```
-
-Apply database migrations:
-
-```powershell
+python -m pip install -r requirements.txt -r requirements-test.txt
 python manage.py migrate
+python manage.py check
 ```
 
-Create an administrator account:
+Browser binaries are downloaded separately (no browser binaries are stored in Git):
 
 ```powershell
-python manage.py createsuperuser
-```
-
-Enter your desired username, email and password. Make sure you remember them as you'll need them in future.
-
-eg.
-
-    Username: admin
-
-    Email: admin@admin.com
-
-    Password: HighlyConfidentialPassword
-
-Start the Django development server:
-
-```powershell
-python manage.py runserver
-```
-
-Open http://127.0.0.1:8000/ in your browser.
-
-To stop the server, press `Ctrl+C` in PowerShell.
-
-To exit the virtual environment:
-
-```powershell
-deactivate
-```
-
----
-
-## Testing 🧪
-
-All commands below assume the virtual environment is activated and the current
-directory is the repository root.
-
-### 1. Install the test dependencies
-
-```powershell
-python -m pip install -r requirements-test.txt
 python -m playwright install chromium
+python -m playwright install firefox
+python -m playwright install webkit
+# Linux CI: python -m playwright install --with-deps <browser>
 ```
 
-`requirements-test.txt` installs Pytest, pytest-django, pytest-bdd,
-pytest-playwright and allure-pytest. The second command downloads the Chromium
-browser used by the Playwright UI tests; run `python -m playwright install`
-instead if you want every supported browser.
+## 5. Environment configuration
 
-### 2. Run the full test suite
+| Variable | Purpose | Default |
+|---|---|---|
+| `DJANGO_SECRET_KEY` | Django secret key (GitHub secret in CI) | development fallback |
+| `DJANGO_DB_NAME` | SQLite database path | `db.sqlite3` |
+| `TEST_BROWSER` | `chromium`, `firefox` or `webkit` when no `--browser` flag | `chromium` |
+| `TEST_HEADED` | `1`/`true` to show the browser | headless |
+| `TEST_DATA_SOURCE` | `excel` or `database` dataset selection | `excel` |
+
+## 6. Running tests
 
 ```powershell
-python -m pytest
+python -m pytest                                  # entire suite
+python -m pytest -m ui                            # Playwright UI tests
+python -m pytest -m api_bdd                       # Django-client BDD
+python -m pytest -m browser_bdd                   # browser-driven BDD
+python -m pytest -m data_provider                 # Excel/DB provider tests
+python -m pytest tests/ui -m ui --headed          # visible browser
+python -m pytest -m ui --browser firefox          # Firefox
+python -m pytest --browser webkit                 # WebKit (full suite)
+python -m pytest -k login                         # by keyword
+python -m pytest --collect-only                   # list tests
 ```
 
-No extra flags are required. The configuration in `pytest.ini` already enables:
+Pytest-django creates and destroys a separate test database; `db.sqlite3` is unaffected.
 
-- verbose progress with `PASSED`, `FAILED`, `SKIPPED` and `ERROR` statuses;
-- short tracebacks with assertion details and expected/actual values;
-- a short summary of failed, errored and skipped tests;
-- the slowest ten test durations;
-- total test count and total execution duration;
-- automatic Allure result generation.
+## 7. Page Object Model
 
-Pytest-django creates and destroys a separate test database automatically; the
-development database (`db.sqlite3`) is not modified.
+`tests/pages/` contains `BasePage` (navigation, URL, response, shared alerts), `Navbar`
+(shared component), and `HomePage`, `AboutPage`, `LoginPage`, `RegistrationPage`,
+`BlogPage`, `ProfilePage`, `LogoutPage`. Locators live in page classes; tests keep the
+assertions. Both `tests/ui/test_ui.py` and browser BDD steps import the same page objects.
 
-### 3. Run a subset of the tests
-
-```powershell
-# UI (Playwright) tests
-python -m pytest tests/ui
-
-# BDD (pytest-bdd) tests
-python -m pytest tests/bdd
-
-# By marker
-python -m pytest -m ui
-python -m pytest -m bdd
-
-# A single test
-python -m pytest "tests/ui/test_ui.py::test_ui_001_home_listing_shows_posts_and_opens_detail"
-
-# Tests whose name matches a keyword
-python -m pytest -k login
-
-# List tests without executing them
-python -m pytest --collect-only
+```python
+def test_login(login_page, home_page):
+    login_page.login("user", "password")
+    expect(home_page.nav.profile_link).to_be_visible()
 ```
 
-### 4. Run UI tests in a visible browser
+## 8. BDD, Gherkin and Playwright
 
-```powershell
-python -m pytest tests/ui --headed
-```
+- Feature files: `tests/bdd/features/*.feature` (client-level) and
+  `tests/bdd/browser/features/*.feature` (browser-level).
+- `@scenario` in `test_bdd.py` and `test_browser_bdd.py` bind `Given`/`When`/`Then`
+  steps to tests. Browser steps use page objects and Playwright `expect`.
+- `Scenario Outline` + `Examples` tables drive multiple datasets (see BDD-004, BDD-006,
+  BDD-014 and BDD-B02/B07).
+- The Excel-driven browser scenario BDD-B04 is parametrized with rows read from the
+  workbook; `excel_login_row` supplies the row to its steps.
+- Markers keep the suites distinct: `api_bdd` (Django test client) vs `browser_bdd`
+  (real browser); both also carry `bdd`.
 
-Choose another engine (install it first, e.g.
-`python -m playwright install firefox`):
+## 9. Test data management
 
-```powershell
-python -m pytest tests/ui --browser firefox
-```
+Two sources are supported — Excel and the Django ORM database:
 
-### 5. Read the results
+- `tests/data/excel_provider.py` reads `tests/data/excel/testdata.xlsx` with `openpyxl`.
+  Worksheets: `login`, `registration`, `search`, `post`. Missing files/sheets/columns
+  raise clear errors; blank cells become empty strings for negative scenarios.
+- `tests/data/database_provider.py` centralizes ORM reads (`get_user`, `get_profile`,
+  `get_posts`, `get_post_by_title`, `user_summary`). No second database layer.
+- `tests/data/providers.py` (`DataProvider`, `get_data_provider`) is the facade used by
+  fixtures `data_provider`, `excel_data`, `db_data`. Tests request data, not mechanics.
+- Regenerate the sample workbook: `python tests/data/excel/generate_testdata.py`.
+- Real usage: `test_ui_005_login_from_excel_data`, `test_ui_004_registration_from_excel_data`,
+  `test_ui_011_search_from_excel_data`, `test_bdd_b04_browser_login_from_excel`, and
+  `test_ui_012_database_provider_supports_ui_assertions`.
 
-Terminal statuses:
+## 10. Allure reporting
 
-| Status | Meaning |
-|---|---|
-| `PASSED` | The test completed and all assertions matched. |
-| `FAILED` | An assertion executed, but the actual result did not match the expected result. |
-| `ERROR` | The test could not run because of a fixture, browser, database or teardown problem. |
-| `SKIPPED` | The test was deliberately skipped. |
-
-Pytest prints a concise summary of every failed, errored and skipped test,
-including the test name and location, followed by the total counts and session
-duration.
-
-Diagnostic files produced by a run:
-
-- `reports/pytest.log` – per-run log with one status line per test.
-- `allure-results/` – Allure result files, regenerated on every run. Failures in
-  UI tests include a screenshot, the page URL/title and captured logs.
-
-### 6. View the Allure report
-
-Pytest writes `allure-results/` automatically. To render it, install the
-[Allure command-line tool](https://allurereport.org/docs/install/) and make sure
-`allure` is on `PATH`:
+`pytest.ini` writes `allure-results/` on every run. `conftest.py` writes
+`environment.properties`, `categories.json`, and `reports/pytest.log`, and attaches
+failure screenshots, page URL/title, captured logs/stdout/stderr and browser details.
+Screenshot failures are swallowed so they cannot hide the real test failure.
 
 ```powershell
 allure serve allure-results
-```
-
-Or build and open a static report:
-
-```powershell
 allure generate allure-results -o allure-report --clean
 allure open allure-report
 ```
 
-`allure-results/`, `allure-report/` and `reports/` are generated folders and are
-ignored by Git.
+The Allure CLI is installed separately and is not a Python dependency. CI uploads
+`allure-results/` and diagnostics as artifacts.
 
-### 7. Useful execution options
+## 11. Example scenarios
 
-```powershell
-# Show local variables in tracebacks when debugging a failure
-python -m pytest --showlocals
+Login: valid, wrong password, unknown user, empty username, empty password, empty
+credentials. Search: matching title/content, different inputs, no results, empty,
+overlong. Forms: valid/invalid registration, duplicate username, required fields,
+valid/invalid post submission. All browser cases use page objects and assert both
+positive and negative outcomes.
 
-# Re-run only the tests that failed during the previous run
-python -m pytest --lf
-```
+## 12. How to add tests
 
-Avoid `-x` / `--maxfail=1` for normal runs: by default Pytest continues after a
-failure, so one failing test does not prevent the remaining tests from running.
+1. UI test: add a method to the relevant page object, then a test in `tests/ui/test_ui.py`
+   using the page-object fixture and `playwright.sync_api.expect`.
+2. BDD: add a `.feature` scenario, bind it with `@scenario`, and add reusable steps. Use
+   `Scenario Outline` + `Examples` for multiple datasets; feed Excel via a parametrized
+   scenario and `excel_login_row`-style fixtures.
+3. Data: add a worksheet/column to `tests/data/excel/generate_testdata.py`, regenerate,
+   and expose it through an `ExcelDataProvider` alias.
 
----
+## 13. GitHub Actions, branches and pull requests
 
-## Running UI Tests in Chrome (Visible Browser)
+`.github/workflows/ci.yml` runs on pushes to `main`, `testcases`, `pytest` and
+`phase2-implementation`; on opened/updated PRs to those branches (so a merge into the
+target triggers a push run against the merged state); and manually. Jobs run Django
+checks/migrations and the full suite in a Chromium/Firefox/WebKit matrix, then upload
+Allure results and diagnostics. Permissions are `contents: read`; the secret key comes
+from the `DJANGO_SECRET_KEY` repository secret.
 
-The UI tests use Playwright, and the current project configuration uses
-Playwright's Chromium browser by default. No `--browser` flag is required.
-Chromium is the open-source browser that Playwright installs and drives for
-Chrome/Chromium testing.
+Branch rules: keep `testcases` and `pytest` intact; never force-push or delete them.
+Implement on a topic branch (e.g. `phase2-implementation`), push it, open a PR, review
+the diff, then merge into the agreed integration branch `main`. Do not commit
+`.venv/`, `__pycache__/`, browser binaries, `db.sqlite3`, `allure-results/` or logs.
 
-The `--headed` flag is the command-line option that tells Playwright to open a
-visible Chromium browser window while the tests execute. Without `--headed`,
-Playwright runs in headless mode.
+Issue tracking: use GitHub Issues with labels `bug`, `enhancement`, `test`, `documentation`;
+reference the issue number in the branch name and PR description. PRs should state the
+scenarios changed, commands run, and results.
 
-All commands below assume the virtual environment is activated and the current
-directory is the repository root. The Django application is started
-automatically by pytest-django's `live_server` fixture, so you do not need to run
-`python manage.py runserver` separately.
+## 14. Troubleshooting
 
-### Run all UI tests with Chrome visible
-
-```powershell
-python -m pytest -m ui --headed -v
-```
-
-### Run a specific UI test with Chrome visible
-
-```powershell
-python -m pytest tests/ui/test_ui.py::test_ui_001_home_listing_shows_posts_and_opens_detail --headed -v
-```
-
-### Run UI tests in headless mode
-
-```powershell
-python -m pytest -m ui -v
-```
-
-### Headed vs headless mode
-
-- **Headed mode (`--headed`):** opens a visible Chromium browser window while the
-  tests execute, so the interactions can be observed as they happen.
-- **Headless mode:** executes the browser tests in the background without
-  displaying a browser window.
-
-### Troubleshooting
-
-If Playwright reports that Chromium is not installed, download the browser
-binary and then re-run the desired command:
-
-```powershell
-python -m playwright install chromium
-```
+| Problem | Fix |
+|---|---|
+| Browser not installed | `python -m playwright install <browser>` |
+| PowerShell blocks venv activation | `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass` |
+| Unknown marker | Use markers declared in `pytest.ini`/conftest or register new ones |
+| Excel workbook missing | `python tests/data/excel/generate_testdata.py` |
+| Django async-unsafe error | `tests/ui/conftest.py` sets `DJANGO_ALLOW_ASYNC_UNSAFE` |
+| CDN assets fail to load | The test-only jsDelivr route in `tests/browser_support.py` handles this |
+| Allure CLI missing | Install it separately; result files are still generated |
