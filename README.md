@@ -158,12 +158,25 @@ failure screenshots, page URL/title, captured logs/stdout/stderr and browser det
 Screenshot failures are swallowed so they cannot hide the real test failure.
 
 ```powershell
-allure serve allure-results
+# Generate result files (pytest already does this on every run)
+python -m pytest
+
+# Serve a fresh report directly from the result files (opens a local web server)
+allure serve allure-results --host 127.0.0.1 --port 64222
+
+# Or build a static HTML report once, then open/serve it
 allure generate allure-results -o allure-report --clean
-allure open allure-report
+allure open allure-report --host 127.0.0.1 --port 64222
 ```
 
-The Allure CLI is installed separately and is not a Python dependency. CI uploads
+`allure serve` and `allure open` keep a local web server running; open
+`http://127.0.0.1:64222/` in your browser and press `Ctrl+C` in PowerShell to
+stop it. The Allure CLI (2.35.1) requires Java 17+ and is installed separately
+from the Python dependencies. In this environment a portable JRE + Allure CLI
+were installed under `%TEMP%\opencode\allure-tools`; set `JAVA_HOME` to the JRE
+folder and prepend `allure-2.35.1\bin` to `PATH` before running the commands.
+
+CI uploads
 `allure-results/` and diagnostics as artifacts.
 
 ## 11. Example scenarios
