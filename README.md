@@ -34,7 +34,7 @@ Playwright 1.55, Allure-pytest, openpyxl, GitHub Actions.
 │   │   └── browser/           Playwright-driven Gherkin scenarios (browser_bdd)
 │   ├── test_*.py              Unit/integration and data-provider tests
 │   ├── conftest.py            Shared fixtures, browser env config, markers
-│   └── browser_support.py     Shared CDN rewrite fixture
+│   └── browser_support.py     Shared external-CDN blocking fixture
 ├── conftest.py                Allure metadata, logs, screenshots, summaries
 ├── pytest.ini                 Pytest configuration and markers
 ├── requirements*.txt          Application and test dependencies
@@ -59,6 +59,23 @@ python -m playwright install chromium
 python -m playwright install firefox
 python -m playwright install webkit
 # Linux CI: python -m playwright install --with-deps <browser>
+```
+
+### Automated environment setup script
+
+Two tracked setup scripts at the repository root do all of the above in one step:
+create/reuse `.venv`, install application + test dependencies, install Chromium,
+Firefox and WebKit, run Django checks/migrations, and prepare `allure-results/`
+and `reports/`. They do **not** create `screenshots/`.
+
+```powershell
+# Windows
+powershell -ExecutionPolicy Bypass -File .\setup_environment.ps1
+```
+
+```bash
+# Linux / macOS / Git Bash
+bash ./setup_environment.sh
 ```
 
 ## 5. Environment configuration
