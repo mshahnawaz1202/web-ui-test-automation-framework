@@ -1,7 +1,5 @@
 # Building a Web UI Test Automation Framework
 
-> **Complete project and testing report:** [`PROJECT_PHASE_2_REPORT.pdf`](PROJECT_PHASE_2_REPORT.pdf) — 12 pages covering architecture, implementation, test execution, evidence screenshots, CI, audit and final verdict.
-
 A university Software Testing Phase 2 project: a Django blog application exercised by a
 Playwright (Python) browser-automation framework with Page Object Model, BDD/Gherkin,
 Excel and database test data, Allure reporting, and GitHub Actions CI. Browser

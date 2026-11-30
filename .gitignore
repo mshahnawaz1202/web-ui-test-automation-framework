@@ -10,6 +10,7 @@ venv/
 .pytest_cache/
 
 # Test reports, logs and browser artifacts
+PROJECT_PHASE_2_REPORT.pdf
 allure-results/
 allure-report/
 allure-single/
