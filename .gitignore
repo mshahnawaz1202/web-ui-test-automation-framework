@@ -25,3 +25,7 @@ staticfiles/
 
 # Local editor/tool configuration
 .mcp.json
+
+# Unused legacy build/deploy files (kept locally, not tracked)
+build.sh
+runtime.txt
