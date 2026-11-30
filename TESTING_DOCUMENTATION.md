@@ -26,7 +26,7 @@ reporting, and CI. Out of scope: unrelated application features.
 - **Data sources:** only Excel and the Django ORM. `DataProvider` is the single façade;
   there is no separate database architecture and no other data-source dependency.
 - **Fixtures:** `tests/conftest.py` (data, users, browser env), `tests/browser_support.py`
-  (CDN rewrite), `tests/ui/conftest.py` and `tests/bdd/browser/conftest.py` (page objects).
+  (external CDN blocking), `tests/ui/conftest.py` and `tests/bdd/browser/conftest.py` (page objects).
 - **Reporting:** `conftest.py` only enriches reports; it never changes a test outcome.
 
 ## 4. Gherkin syntax and examples

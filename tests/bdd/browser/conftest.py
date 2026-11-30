@@ -6,7 +6,7 @@ import os
 
 import pytest
 
-from tests.browser_support import rewrite_unreachable_cdn_assets  # noqa: F401
+from tests.browser_support import block_external_cdn_assets  # noqa: F401
 from tests.data import ExcelDataProvider
 from tests.helpers import create_user
 from tests.pages import BlogPage, HomePage, LoginPage, ProfilePage, RegistrationPage

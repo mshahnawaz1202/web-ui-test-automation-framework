@@ -210,5 +210,5 @@ scenarios changed, commands run, and results.
 | Unknown marker | Use markers declared in `pytest.ini`/conftest or register new ones |
 | Excel workbook missing | `python tests/data/excel/generate_testdata.py` |
 | Django async-unsafe error | `tests/ui/conftest.py` sets `DJANGO_ALLOW_ASYNC_UNSAFE` |
-| CDN assets fail to load | The test-only jsDelivr route in `tests/browser_support.py` handles this |
+| CDN assets are slow/unreachable | Browser tests block external CDN requests via `tests/browser_support.py` |
 | Allure CLI missing | Install it separately; result files are still generated |
