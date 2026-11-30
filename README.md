@@ -172,6 +172,10 @@ allure open allure-report --host 127.0.0.1 --port 64222
 allure generate allure-results -o allure-single --clean --single-file
 ```
 
+A pre-generated copy of the self-contained report is committed at the repository
+root as `allure-report.html`. Double-click that file to view the latest full run
+(134 test cases, 100% pass) without installing Python, Playwright or Allure.
+
 `allure serve` and `allure open` keep a local web server running; open
 `http://127.0.0.1:64222/` in your browser and press `Ctrl+C` in PowerShell to
 stop it. The Allure CLI (2.35.1) requires Java 17+ and is installed separately
