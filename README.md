@@ -177,9 +177,20 @@ root as `allure-report.html`. Double-click that file to view the latest full run
 (134 test cases, 100% pass) without installing Python, Playwright or Allure.
 
 Testing evidence screenshots are stored in `screenshots/`:
-`allure-report.png` (report overview), `terminal-output.png` (full-suite pytest
-output), and `github-actions.png` (green CI run). Failure screenshots from UI
-tests are also written to this folder by `conftest.py` when a test fails.
+
+1. **Run the suite** — full pytest terminal output, 134 tests passed:
+   ![Pytest terminal output](screenshots/terminal-output.png)
+2. **Confirm CI** — GitHub Actions run with Django checks, Chromium, Firefox and WebKit all green:
+   ![GitHub Actions](screenshots/github-actions.png)
+3. **Open the report** — Allure overview showing 134 test cases and 100% success:
+   ![Allure overview](screenshots/allure-report.png)
+4. **Inspect suites** — suite-level results (tests, tests.ui, tests.bdd, tests.bdd.browser):
+   ![Allure suites](screenshots/allure-suites.png)
+5. **Inspect BDD behaviors** — Gherkin/BDD scenario results:
+   ![Allure behaviors](screenshots/allure-behaviors.png)
+
+Failure screenshots from UI tests are also written to this folder by `conftest.py`
+when a test fails. Only PNG evidence images are stored here.
 
 `allure serve` and `allure open` keep a local web server running; open
 `http://127.0.0.1:64222/` in your browser and press `Ctrl+C` in PowerShell to
