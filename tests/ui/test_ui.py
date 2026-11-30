@@ -1,5 +1,7 @@
 """Browser UI tests driven exclusively through the Page Object Model."""
 
+import re
+
 import pytest
 from django.contrib.auth import get_user_model
 from playwright.sync_api import expect
@@ -69,7 +71,9 @@ def test_ui_001_home_mobile_navbar_toggle(page, home_page: HomePage):
     home_page.open()
 
     expect(home_page.nav.toggler).to_be_visible()
-    expect(home_page.nav.menu).not_to_be_visible()
+    # The collapsed state is a Bootstrap CSS class; checking it directly is
+    # reliable even when an external stylesheet has not finished loading.
+    expect(home_page.nav.menu).not_to_have_class(re.compile(r"\bshow\b"))
 
     home_page.nav.open_navigation()
 
@@ -531,7 +535,7 @@ def test_ui_010_mobile_navigation_toggle_and_link(page, home_page: HomePage):
     home_page.open()
 
     expect(home_page.nav.toggler).to_be_visible()
-    expect(home_page.nav.menu).not_to_be_visible()
+    expect(home_page.nav.menu).not_to_have_class(re.compile(r"\bshow\b"))
 
     home_page.nav.open_navigation()
     expect(home_page.nav.menu).to_be_visible()

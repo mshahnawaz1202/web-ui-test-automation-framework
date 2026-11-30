@@ -87,6 +87,26 @@ python -m pytest --collect-only                   # list tests
 
 Pytest-django creates and destroys a separate test database; `db.sqlite3` is unaffected.
 
+### Run each suite separately, or all at once
+
+```powershell
+# --- Each suite on its own ---
+python -m pytest tests/test_blog_forms.py tests/test_blog_models.py tests/test_blog_views.py tests/test_signals.py tests/test_user_forms.py tests/test_user_models.py tests/test_user_views.py   # unit/integration only
+python -m pytest -m data_provider          # Excel + database provider tests
+python -m pytest -m ui                     # conventional Playwright UI tests only
+python -m pytest -m api_bdd                # Django-client Gherkin scenarios only
+python -m pytest -m browser_bdd            # browser-driven Gherkin scenarios only
+python -m pytest -m bdd                    # both BDD suites together
+
+# --- All suites at once (single command) ---
+python -m pytest
+
+# --- All suites at once across all three browsers (single command) ---
+python -m pytest --browser chromium --browser firefox --browser webkit
+```
+
+Markers can also be combined, e.g. `python -m pytest -m "ui or browser_bdd"`.
+
 ## 7. Page Object Model
 
 `tests/pages/` contains `BasePage` (navigation, URL, response, shared alerts), `Navbar`
