@@ -12,6 +12,7 @@ venv/
 # Test reports, logs and browser artifacts
 allure-results/
 allure-report/
+allure-single/
 reports/
 test-results/
 playwright-report/

@@ -167,6 +167,9 @@ allure serve allure-results --host 127.0.0.1 --port 64222
 # Or build a static HTML report once, then open/serve it
 allure generate allure-results -o allure-report --clean
 allure open allure-report --host 127.0.0.1 --port 64222
+
+# Self-contained single HTML file: double-click allure-single/index.html (no server)
+allure generate allure-results -o allure-single --clean --single-file
 ```
 
 `allure serve` and `allure open` keep a local web server running; open
