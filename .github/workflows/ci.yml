@@ -68,7 +68,7 @@ jobs:
           name: allure-results-${{ matrix.browser }}
           path: allure-results/
           if-no-files-found: warn
-      - name: Upload execution logs and failure screenshots
+      - name: Upload execution logs and diagnostic screenshots
         if: always()
         uses: actions/upload-artifact@v4
         with:

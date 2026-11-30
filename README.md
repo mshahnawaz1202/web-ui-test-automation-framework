@@ -2,7 +2,8 @@
 
 A university Software Testing Phase 2 project: a Django blog application exercised by a
 Playwright (Python) browser-automation framework with Page Object Model, BDD/Gherkin,
-Excel and database test data, Allure reporting, and GitHub Actions CI.
+Excel and database test data, Allure reporting, and GitHub Actions CI. Browser
+automation supports Chromium, Firefox and WebKit (cross-browser).
 
 ## 1. Project overview and objectives
 
