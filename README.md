@@ -176,6 +176,11 @@ A pre-generated copy of the self-contained report is committed at the repository
 root as `allure-report.html`. Double-click that file to view the latest full run
 (134 test cases, 100% pass) without installing Python, Playwright or Allure.
 
+Testing evidence screenshots are stored in `screenshots/`:
+`allure-report.png` (report overview), `terminal-output.png` (full-suite pytest
+output), and `github-actions.png` (green CI run). Failure screenshots from UI
+tests are also written to this folder by `conftest.py` when a test fails.
+
 `allure serve` and `allure open` keep a local web server running; open
 `http://127.0.0.1:64222/` in your browser and press `Ctrl+C` in PowerShell to
 stop it. The Allure CLI (2.35.1) requires Java 17+ and is installed separately

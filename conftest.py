@@ -22,6 +22,7 @@ import json
 import logging
 import os
 import platform
+import re
 from importlib import metadata
 from pathlib import Path
 
@@ -42,6 +43,7 @@ except ImportError:  # pragma: no cover - only hit in a misconfigured environmen
 PROJECT_ROOT = Path(__file__).resolve().parent
 REPORTS_DIR = PROJECT_ROOT / "reports"
 RUN_LOG_PATH = REPORTS_DIR / "pytest.log"
+SCREENSHOTS_DIR = PROJECT_ROOT / "screenshots"
 
 LOG_FORMAT = "%(asctime)s %(levelname)-8s [%(name)s] %(message)s"
 LOG_DATE_FORMAT = "%Y-%m-%d %H:%M:%S"
@@ -102,6 +104,27 @@ def _truncate(text: str, limit: int = MAX_ATTACHMENT_CHARS) -> str:
     return f"{text[:limit]}\n... [{omitted} characters omitted]"
 
 
+def _screenshot_path(nodeid: str, status: str) -> Path:
+    """Stable, filesystem-safe filename for a test screenshot."""
+
+    safe = re.sub(r"[^0-9A-Za-z._-]+", "_", nodeid).strip("_")
+    return SCREENSHOTS_DIR / f"{safe[:160]}.{status}.png"
+
+
+def _save_screenshot_to_disk(item: pytest.Item, screenshot: bytes, status: str) -> None:
+    """Persist a screenshot under ``screenshots/``.
+
+    Diagnostics must never mask the real test result, so every error is swallowed.
+    """
+
+    try:
+        SCREENSHOTS_DIR.mkdir(parents=True, exist_ok=True)
+        _screenshot_path(item.nodeid, status).write_bytes(screenshot)
+    except OSError as error:  # noqa: BLE001 - diagnostics must not raise
+        RUN_LOGGER.warning("screenshot file not saved for %s: %s", item.nodeid, error)
+
+
+
 def _attach_text(name: str, content: str) -> None:
     if not ALLURE_AVAILABLE or not content or not content.strip():
         return
@@ -144,6 +167,7 @@ def _attach_page_diagnostics(item: pytest.Item) -> None:
             name="failure screenshot",
             attachment_type=AttachmentType.PNG,
         )
+        _save_screenshot_to_disk(item, screenshot, "failed")
     except Exception as error:  # noqa: BLE001 - diagnostics must not raise
         RUN_LOGGER.warning(
             "screenshot attachment skipped for %s: %s", item.nodeid, error
