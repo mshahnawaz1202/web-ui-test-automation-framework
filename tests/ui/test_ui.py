@@ -344,7 +344,7 @@ def test_ui_006_logout_via_navbar_link(
     logout_page: LogoutPage,
 ):
     create_user("shahnawaz")
-    login_page.login("shahnawaz", PASSWORD)
+    login_page.login("shahnawaz", PASSWORD, expect_success=True)
 
     home_page.nav.logout_link.click()
 
@@ -404,7 +404,7 @@ def test_ui_008_create_post_with_valid_data(
     page, live_server, login_page: LoginPage, blog_page: BlogPage, home_page: HomePage
 ):
     create_user("shahnawaz")
-    login_page.login("shahnawaz", PASSWORD)
+    login_page.login("shahnawaz", PASSWORD, expect_success=True)
     blog_page.open_create()
 
     expect(blog_page.create_heading).to_be_visible()
@@ -425,7 +425,7 @@ def test_ui_008_create_post_rejects_empty_fields(
     page, live_server, login_page: LoginPage, blog_page: BlogPage
 ):
     create_user("shahnawaz")
-    login_page.login("shahnawaz", PASSWORD)
+    login_page.login("shahnawaz", PASSWORD, expect_success=True)
     blog_page.open_create()
 
     blog_page.submit_post()
@@ -440,7 +440,7 @@ def test_ui_008_create_post_rejects_overlong_title(
     page, live_server, login_page: LoginPage, blog_page: BlogPage
 ):
     create_user("shahnawaz")
-    login_page.login("shahnawaz", PASSWORD)
+    login_page.login("shahnawaz", PASSWORD, expect_success=True)
     blog_page.open_create()
 
     expect(blog_page.title_field).to_have_attribute("maxlength", "100")
@@ -479,7 +479,7 @@ def test_ui_009_profile_displays_authenticated_user(
     page, live_server, login_page: LoginPage, profile_page: ProfilePage
 ):
     create_user("shahnawaz", with_profile=True)
-    login_page.login("shahnawaz", PASSWORD)
+    login_page.login("shahnawaz", PASSWORD, expect_success=True)
     profile_page.open()
 
     expect(profile_page.heading).to_have_text("shahnawaz")
@@ -512,7 +512,7 @@ def test_ui_010_navigation_reflects_authentication_state(
     expect(home_page.nav.logout_link).to_have_count(0)
 
     create_user("shahnawaz", with_profile=True)
-    login_page.login("shahnawaz", PASSWORD)
+    login_page.login("shahnawaz", PASSWORD, expect_success=True)
 
     expect(home_page.nav.profile_link).to_be_visible()
     expect(home_page.nav.create_post_link).to_be_visible()
@@ -605,7 +605,7 @@ def test_ui_012_database_provider_supports_ui_assertions(
     page, live_server, login_page: LoginPage, blog_page: BlogPage, db_data
 ):
     user = create_user("shahnawaz", with_profile=True)
-    login_page.login("shahnawaz", PASSWORD)
+    login_page.login("shahnawaz", PASSWORD, expect_success=True)
     blog_page.create_post("Database Post", "From the database provider")
 
     stored_post = db_data.get_post_by_title("Database Post")

@@ -60,9 +60,16 @@ class LoginPage(BasePage):
 
         self.form.evaluate("(form) => form.submit()")
 
-    def login(self, username: str, password: str) -> None:
-        """Convenience flow used by UI and BDD scenarios."""
+    def login(self, username: str, password: str, *, expect_success: bool = False) -> None:
+        """Convenience flow used by UI and BDD scenarios.
+
+        ``expect_success`` waits for the post-login redirect so callers that
+        immediately navigate to an authenticated page (for example create-post)
+        never race the session cookie being set.
+        """
 
         self.open()
         self.fill(username, password)
         self.submit()
+        if expect_success:
+            self.page.wait_for_url(f"{self.base_url}/")

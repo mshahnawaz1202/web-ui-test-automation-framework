@@ -313,7 +313,7 @@ def browser_search_validation_error(blog_page):
 
 @given("the browser user is logged in")
 def browser_user_logged_in(browser_user, login_page):
-    login_page.login(browser_user.username, DEFAULT_PASSWORD)
+    login_page.login(browser_user.username, DEFAULT_PASSWORD, expect_success=True)
 
 
 @when(
