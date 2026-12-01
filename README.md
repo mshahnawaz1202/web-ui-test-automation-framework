@@ -129,28 +129,39 @@ bash ./setup_environment.sh
 | `DJANGO_SECRET_KEY` | Django secret key (GitHub secret in CI) | development fallback |
 | `DJANGO_DB_NAME` | SQLite database path | `db.sqlite3` |
 | `TEST_BROWSER` | `chromium`, `firefox` or `webkit` when no `--browser` flag | `chromium` |
-| `TEST_HEADED` | `1`/`true` to show the browser | headless |
+| `TEST_HEADED` | `1`/`true` = headed, `0`/`false` = headless | headed locally, headless in CI |
 | `TEST_DATA_SOURCE` | `excel` or `database` dataset selection | `excel` |
 
 ## 6. Running tests
 
-Chromium is the default browser. The explicit `--browser chromium` form is shown
-so the command matches the verified local configuration exactly.
+Chromium is the default browser. Local runs open a **visible Chromium window**;
+CI runs headless. Actions run at normal speed. Add `--slowmo 100` (or `250`) to
+slow Playwright actions down for a demonstration.
+
+Run only **one** pytest command at a time. Each run opens its own Chromium
+window, so two overlapping runs produce two windows and slower execution.
+
+To force headless mode locally:
+
+```powershell
+$env:TEST_HEADED = "0"
+python -m pytest --browser chromium
+```
 
 ### Run each suite separately
 
 | Suite | Command | Tests |
 |---|---|---:|
-| UI (Playwright) | `python -m pytest -m ui --browser chromium` | 17 |
-| BDD (Gherkin) | `python -m pytest -m browser_bdd --browser chromium` | 20 |
+| UI (Playwright) | `python -m pytest -m ui --browser chromium --headed` | 17 |
+| BDD (Gherkin) | `python -m pytest -m browser_bdd --browser chromium --headed` | 20 |
 | Unit/integration and data providers | `python -m pytest -m "not ui and not bdd"` | 21 |
 
 ```powershell
-# UI tests only
-python -m pytest -m ui --browser chromium
+# UI tests only (browser opens)
+python -m pytest -m ui --browser chromium --headed
 
-# Browser BDD/Gherkin tests only
-python -m pytest -m browser_bdd --browser chromium
+# Browser BDD/Gherkin tests only (browser opens)
+python -m pytest -m browser_bdd --browser chromium --headed
 
 # Unit, integration and Excel/database provider tests only (no browser)
 python -m pytest -m "not ui and not bdd"
@@ -159,17 +170,18 @@ python -m pytest -m "not ui and not bdd"
 ### Run all suites at once
 
 ```powershell
-python -m pytest --browser chromium
+python -m pytest --browser chromium --headed
 ```
 
-This executes all **58 tests** (17 UI + 20 BDD + 21 unit/data). Plain
-`python -m pytest` runs the same suite because Chromium is the default.
+This opens the browser and executes all **58 tests** (17 UI + 20 BDD +
+21 unit/data). Plain `python -m pytest` runs the same suite because Chromium is
+the default and local runs are headed.
 
 ### Other useful selections
 
 ```powershell
 python -m pytest -m data_provider                 # Excel/DB provider tests
-python -m pytest -m ui --headed                   # visible Chromium
+python -m pytest -m ui --headed --slowmo 250      # slower, more visible actions
 python -m pytest -m ui --browser firefox          # Firefox
 python -m pytest --browser webkit                 # WebKit
 python -m pytest -k login                         # by keyword
@@ -188,7 +200,8 @@ Pytest-django creates and destroys a separate test database; `db.sqlite3` is una
 | Tests executed | 58 |
 | Passed | 58 |
 | Failed / skipped | 0 / 0 |
-| Complete suite | 27–30 s (latest 30.09 s) |
+| Complete suite (headless) | 27–30 s (latest 30.09 s) |
+| UI suite (headed, default local) | 27.49 s (17 tests) |
 
 The unit/integration and data-provider subset starts no browser, so its runtime is only
 Django setup plus fast assertions. The remaining time is real browser automation plus the

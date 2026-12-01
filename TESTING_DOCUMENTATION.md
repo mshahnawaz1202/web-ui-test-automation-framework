@@ -115,14 +115,20 @@ attachments are wrapped in `try/except` so they never mask the original failure.
 ## 8. Execution commands
 
 ```powershell
-python -m pytest                                   # full suite (Chromium by default)
-python -m pytest -m ui                             # conventional Playwright UI tests
-python -m pytest -m browser_bdd                    # browser-driven Gherkin scenarios
+python -m pytest --browser chromium --headed       # full suite, visible Chromium
+python -m pytest -m ui --browser chromium --headed # UI tests only, visible browser
+python -m pytest -m browser_bdd --browser chromium --headed  # BDD only, visible browser
+python -m pytest -m "not ui and not bdd"           # unit/integration + data providers
 python -m pytest -m data_provider                  # Excel + database provider tests
-python -m pytest -m ui --headed --browser firefox  # visible Firefox
+python -m pytest -m ui --headed --slowmo 250       # slower, more visible UI actions
 python -m pytest --browser webkit                  # full suite on WebKit
-python -m pytest tests/test_data_providers.py -o addopts="-q"   # fast unit/data subset
+$env:TEST_HEADED = "0"; python -m pytest --browser chromium  # force headless
 ```
+
+Local runs are headed by default; CI runs headless because the `CI` environment
+variable is set. Actions run at normal speed unless `--slowmo <ms>` is supplied.
+`TEST_HEADED=0` forces headless locally. Run one pytest command at a time: each
+run launches its own Chromium window.
 
 ## 9. GitHub Actions
 
@@ -143,7 +149,8 @@ to the target branch after a merge runs the tests against the merged state. Leas
 | Tests executed | 58 |
 | Passed | 58 |
 | Failed / skipped / errors | 0 / 0 / 0 |
-| Complete suite | 27–30 s (latest 30.09 s) |
+| Complete suite (headless) | 27–30 s (latest 30.09 s) |
+| UI suite (headed, default local) | 27.49 s (17 tests) |
 | Unit/integration + data providers | 3.30 s (21 tests, no browser) |
 
 The remaining time is real browser automation plus the Django live server. Fixed `sleep()`

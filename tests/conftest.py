@@ -17,7 +17,12 @@ PASSWORD = "StrongPass!2345"
 
 
 def pytest_configure(config: pytest.Config) -> None:
-    """Apply TEST_BROWSER / TEST_HEADED when no CLI flag was supplied.
+    """Apply browser engine and visibility defaults.
+
+    Local runs open a visible Chromium window by default so UI tests can be
+    observed.  CI (``CI`` environment variable) stays headless.  An explicit
+    ``TEST_HEADED`` setting always wins: ``1``/``true`` forces headed and
+    ``0``/``false`` forces headless.
 
     pytest-playwright reads ``config.option.browser`` during test generation,
     so setting it here (before collection) makes environment configuration work
@@ -30,8 +35,12 @@ def pytest_configure(config: pytest.Config) -> None:
         if browser:
             config.option.browser = [browser]
 
-    if not config.option.headed and headed_from_environment():
-        config.option.headed = True
+    headed_setting = (os.environ.get("TEST_HEADED") or "").strip().lower()
+    if not config.option.headed:
+        if headed_setting in {"0", "false", "no", "off"}:
+            pass
+        elif headed_from_environment() or not os.environ.get("CI"):
+            config.option.headed = True
 
     config.addinivalue_line(
         "markers", "browser_bdd: Gherkin scenarios driven through a real browser"
