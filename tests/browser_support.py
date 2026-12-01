@@ -18,9 +18,13 @@ EXTERNAL_ASSET_HOSTS = (
 
 @pytest.fixture(autouse=True)
 def block_external_cdn_assets(page):
+    """Abort external CDN requests once per shared browser page."""
+
     def _handler(route):
         route.abort()
 
-    for host in EXTERNAL_ASSET_HOSTS:
-        page.route(f"**://{host}/**", _handler)
+    if not getattr(page, "_cdn_routes_installed", False):
+        for host in EXTERNAL_ASSET_HOSTS:
+            page.route(f"**://{host}/**", _handler)
+        page._cdn_routes_installed = True
     yield

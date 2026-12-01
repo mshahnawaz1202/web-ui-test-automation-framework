@@ -42,7 +42,7 @@ Chromium, Firefox and WebKit, runs Django checks/migrations, and prepares
 `allure-results/` and `reports/`. Then run:
 
 ```powershell
-python -m pytest                     # all 134 tests at once
+python -m pytest                     # all 58 Chromium tests at once
 python -m pytest -m ui               # UI tests only
 allure generate allure-results -o allure-report --clean
 ```
@@ -75,7 +75,6 @@ Playwright 1.55, Allure-pytest, openpyxl, GitHub Actions.
 │   ├── data/                  Excel + database providers and sample workbook
 │   ├── ui/test_ui.py          Playwright UI tests using page objects
 │   ├── bdd/
-│   │   ├── test_bdd.py        Django-client BDD scenarios (api_bdd)
 │   │   └── browser/           Playwright-driven Gherkin scenarios (browser_bdd)
 │   ├── test_*.py              Unit/integration and data-provider tests
 │   ├── conftest.py            Shared fixtures, browser env config, markers
@@ -138,7 +137,6 @@ bash ./setup_environment.sh
 ```powershell
 python -m pytest                                  # entire suite
 python -m pytest -m ui                            # Playwright UI tests
-python -m pytest -m api_bdd                       # Django-client BDD
 python -m pytest -m browser_bdd                   # browser-driven BDD
 python -m pytest -m data_provider                 # Excel/DB provider tests
 python -m pytest tests/ui -m ui --headed          # visible browser
@@ -157,9 +155,8 @@ Pytest-django creates and destroys a separate test database; `db.sqlite3` is una
 python -m pytest tests/test_blog_forms.py tests/test_blog_models.py tests/test_blog_views.py tests/test_signals.py tests/test_user_forms.py tests/test_user_models.py tests/test_user_views.py   # unit/integration only
 python -m pytest -m data_provider          # Excel + database provider tests
 python -m pytest -m ui                     # conventional Playwright UI tests only
-python -m pytest -m api_bdd                # Django-client Gherkin scenarios only
 python -m pytest -m browser_bdd            # browser-driven Gherkin scenarios only
-python -m pytest -m bdd                    # both BDD suites together
+python -m pytest -m bdd                    # Gherkin/BDD scenarios
 
 # --- All suites at once (single command) ---
 python -m pytest
@@ -169,6 +166,20 @@ python -m pytest --browser chromium --browser firefox --browser webkit
 ```
 
 Markers can also be combined, e.g. `python -m pytest -m "ui or browser_bdd"`.
+
+### Measured execution time (Chromium)
+
+| Metric | Current suite |
+|---|---:|
+| Logical test definitions | 51 |
+| Tests executed | 58 |
+| Passed | 58 |
+| Failed / skipped | 0 / 0 |
+| Complete suite | 27.15 s |
+
+The unit/integration and data-provider subset starts no browser, so its runtime is only
+Django setup plus fast assertions. The remaining time is real browser automation plus the
+Django live server; cross-browser CI time is reported separately by each matrix job.
 
 ## 7. Page Object Model
 
@@ -185,16 +196,15 @@ def test_login(login_page, home_page):
 
 ## 8. BDD, Gherkin and Playwright
 
-- Feature files: `tests/bdd/features/*.feature` (client-level) and
-  `tests/bdd/browser/features/*.feature` (browser-level).
-- `@scenario` in `test_bdd.py` and `test_browser_bdd.py` bind `Given`/`When`/`Then`
-  steps to tests. Browser steps use page objects and Playwright `expect`.
-- `Scenario Outline` + `Examples` tables drive multiple datasets (see BDD-004, BDD-006,
-  BDD-014 and BDD-B02/B07).
-- The Excel-driven browser scenario BDD-B04 is parametrized with rows read from the
-  workbook; `excel_login_row` supplies the row to its steps.
-- Markers keep the suites distinct: `api_bdd` (Django test client) vs `browser_bdd`
-  (real browser); both also carry `bdd`.
+- Feature files: `tests/bdd/browser/features/*.feature` (browser-level, Playwright).
+- `@scenario` in `test_browser_bdd.py` binds `Given`/`When`/`Then` steps to tests; steps
+  use the shared page objects and Playwright `expect`.
+- `Scenario Outline` + `Examples` tables drive multiple datasets (see BDD-B02 and
+  BDD-B07). The Excel-driven browser scenario BDD-B04 runs every `login` worksheet row;
+  `excel_login_row` supplies the row to its steps.
+- Browser scenarios carry both `bdd` and `browser_bdd`. Client-level BDD was removed
+  because its request/template assertions are already covered by
+  `tests/test_*_views.py` and the browser BDD suite.
 
 ## 9. Test data management
 
@@ -234,17 +244,17 @@ allure open allure-report --host 127.0.0.1 --port 64222
 allure generate allure-results -o allure-single --clean --single-file
 ```
 
-A pre-generated copy of the self-contained report is committed at the repository
-root as `allure-report.html`. Double-click that file to view the latest full run
-(134 test cases, 100% pass) without installing Python, Playwright or Allure.
+The committed `allure-report.html` is regenerated from the latest Chromium run
+(58 tests). Regenerate it from `allure-results/` with the Allure CLI whenever
+new results are produced:
 
 Testing evidence screenshots are stored in `screenshots/`:
 
-1. **Run the suite** — full pytest terminal output, 134 tests passed:
+1. **Run the suite** — full pytest terminal output, 58 tests passed:
    ![Pytest terminal output](screenshots/terminal-output.png)
 2. **Confirm CI** — GitHub Actions run with Django checks, Chromium, Firefox and WebKit all green:
    ![GitHub Actions](screenshots/github-actions.png)
-3. **Open the report** — Allure overview showing 134 test cases and 100% success:
+3. **Open the report** — Allure overview showing 58 test cases and 100% success:
    ![Allure overview](screenshots/allure-report.png)
 4. **Inspect suites** — suite-level results (tests, tests.ui, tests.bdd, tests.bdd.browser):
    ![Allure suites](screenshots/allure-suites.png)

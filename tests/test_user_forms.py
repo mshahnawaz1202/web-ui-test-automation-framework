@@ -48,45 +48,31 @@ def test_py_013_user_register_form_rejects_existing_username():
     assert "already exists" in str(form.errors["username"])
 
 
-def test_py_014_user_register_form_rejects_mismatched_passwords():
-    """PY-014: Different password1 and password2 values are rejected."""
-    form = UserRegisterForm(
-        data=registration_data(password1=VALID_PASSWORD, password2="DifferentPass!2345")
-    )
-
-    assert not form.is_valid()
-    assert "password2" in form.errors
-    assert "match" in str(form.errors["password2"])
-
-
-@pytest.mark.parametrize("email", ["", "not-an-email"])
-def test_py_015_user_register_form_validates_email(email):
-    """PY-015: Empty or malformed email addresses are rejected."""
-    form = UserRegisterForm(data=registration_data(email=email))
-
-    assert not form.is_valid()
-    assert "email" in form.errors
-
-
-@pytest.mark.parametrize(
-    "password",
-    [
-        "Ab1!",  # Too short (minimum length is 8).
-        "12345678",  # Entirely numeric.
-        "password",  # Common password.
-        "alice123",  # Too similar to the username (and exactly 8 characters).
-    ],
-)
-def test_py_016_user_register_form_rejects_weak_passwords(password):
-    """PY-016: Django password validators reject weak passwords."""
-    form = UserRegisterForm(
+def test_py_014_016_registration_rejects_mismatch_email_and_weak_passwords():
+    """PY-014/PY-015/PY-016: Invalid passwords and emails are rejected."""
+    mismatched = UserRegisterForm(
         data=registration_data(
-            username="alice",
-            email="alice@example.com",
-            password1=password,
-            password2=password,
+            password1=VALID_PASSWORD,
+            password2="DifferentPass!2345",
         )
     )
+    assert not mismatched.is_valid()
+    assert "password2" in mismatched.errors
+    assert "match" in str(mismatched.errors["password2"])
 
-    assert not form.is_valid()
-    assert "password2" in form.errors
+    for email in ("", "not-an-email"):
+        email_form = UserRegisterForm(data=registration_data(email=email))
+        assert not email_form.is_valid()
+        assert "email" in email_form.errors
+
+    for password in ("Ab1!", "12345678", "password", "alice123"):
+        weak = UserRegisterForm(
+            data=registration_data(
+                username="alice",
+                email="alice@example.com",
+                password1=password,
+                password2=password,
+            )
+        )
+        assert not weak.is_valid()
+        assert "password2" in weak.errors

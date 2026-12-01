@@ -60,6 +60,10 @@ jobs:
       - name: Apply migrations
         run: python manage.py migrate --noinput
       - name: Run full test suite
+        env:
+          # Test-only settings: identical to production except for a fast
+          # password hasher, which removes PBKDF2 CPU cost from test flows.
+          DJANGO_SETTINGS_MODULE: django_project.test_settings
         run: python -m pytest --browser ${{ matrix.browser }}
       - name: Upload Allure results
         if: always()

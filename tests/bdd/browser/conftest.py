@@ -49,11 +49,6 @@ def login_page(page, live_server) -> LoginPage:
 
 
 @pytest.fixture
-def login_page(page, live_server) -> LoginPage:
-    return LoginPage(page, live_server.url)
-
-
-@pytest.fixture
 def registration_page(page, live_server) -> RegistrationPage:
     return RegistrationPage(page, live_server.url)
 

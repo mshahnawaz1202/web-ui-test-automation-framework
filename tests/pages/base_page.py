@@ -60,10 +60,10 @@ class BasePage:
         """Navigate to ``path`` relative to the application's base URL."""
 
         target = self.base_url + (path if path is not None else self.path)
-        # DOM-ready is sufficient because Playwright locators auto-wait for the
-        # elements they target.  Waiting for `load` can hang on slow/blocked
-        # CDN assets in some browsers and is not an application behaviour.
-        return self.page.goto(target, wait_until="domcontentloaded")
+        # `commit` returns as soon as the response is committed.  Locators and
+        # assertions auto-wait for the DOM they need, so waiting for load (which
+        # also waits on blocked CDN assets) would add latency without value.
+        return self.page.goto(target, wait_until="commit")
 
     def open_path(self, path: str) -> Response | None:
         """Navigate to an explicit path (alias kept for readability in tests)."""

@@ -494,13 +494,7 @@ def pytest_runtest_logreport(report: pytest.TestReport) -> None:
     else:
         return
 
-    RUN_LOGGER.info(
-        "%s %s (%.2fs, phase=%s)",
-        status,
-        report.nodeid,
-        report.duration,
-        report.when,
-    )
+    RUN_LOGGER.info("%s %s", status, report.nodeid)
 
 
 @pytest.hookimpl(hookwrapper=True)

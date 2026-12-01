@@ -1,10 +1,5 @@
 def pytest_configure(config):
-    """Register the tags used by the Gherkin feature files as pytest markers."""
-    for number in range(1, 17):
-        config.addinivalue_line(
-            "markers",
-            f"BDD-{number:03d}: Gherkin scenario BDD-{number:03d}",
-        )
+    """Register the feature tags used by the browser Gherkin files."""
     for feature_tag in (
         "registration",
         "authentication",

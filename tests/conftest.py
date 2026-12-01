@@ -37,11 +37,44 @@ def pytest_configure(config: pytest.Config) -> None:
         "markers", "browser_bdd: Gherkin scenarios driven through a real browser"
     )
     config.addinivalue_line(
-        "markers", "api_bdd: Gherkin scenarios executed with the Django test client"
-    )
-    config.addinivalue_line(
         "markers", "data_provider: tests of the centralized test-data providers"
     )
+
+
+@pytest.fixture(scope="session")
+def shared_page(browser):
+    """One Chromium context/page for the whole run.
+
+    A fresh context per test is the default pytest-playwright behaviour, but it
+    is pure overhead here because every test already resets cookies, storage and
+    viewport.  Reusing the page keeps tests isolated while avoiding 37 context
+    and page creations.
+    """
+
+    context = browser.new_context()
+    page = context.new_page()
+    try:
+        yield page
+    finally:
+        context.close()
+
+
+DEFAULT_VIEWPORT = {"width": 1280, "height": 720}
+
+
+@pytest.fixture
+def page(shared_page):
+    """Reset browser state so each test starts isolated, then reuse the page.
+
+    Cookies are the only cross-test authentication state; Django keeps sessions
+    in cookies, so clearing them is sufficient.  The viewport is reset only
+    when a previous test changed it, avoiding a round trip on every test.
+    """
+
+    shared_page.context.clear_cookies()
+    if shared_page.viewport_size != DEFAULT_VIEWPORT:
+        shared_page.set_viewport_size(DEFAULT_VIEWPORT)
+    yield shared_page
 
 
 @pytest.fixture

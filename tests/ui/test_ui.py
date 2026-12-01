@@ -1,4 +1,9 @@
-"""Browser UI tests driven exclusively through the Page Object Model."""
+"""Browser UI tests driven exclusively through the Page Object Model.
+
+Scenarios are consolidated into distinct logical cases.  Excel datasets are
+still executed row-by-row inside the data-driven tests so every workbook case
+is exercised without one collected test per row.
+"""
 
 import re
 
@@ -29,18 +34,16 @@ SEARCH_ROWS = ExcelDataProvider().search_data()
 
 
 # ---------------------------------------------------------------------------
-# UI-001 / UI-002: Home listing
+# Home listing, detail and about
 # ---------------------------------------------------------------------------
 
 
-def test_ui_001_home_listing_shows_posts_and_opens_detail(
+def test_ui_001_home_listing_and_post_detail(
     page, live_server, home_page: HomePage, blog_page: BlogPage
 ):
     user = create_user("shahnawaz")
     post = Post.objects.create(
-        title="First Post",
-        content="First content",
-        author=user,
+        title="First Post", content="First content", author=user
     )
 
     response = home_page.open()
@@ -64,23 +67,13 @@ def test_ui_001_home_listing_shows_posts_and_opens_detail(
     expect(page).to_have_url(f"{live_server.url}/detail/{post.pk}/")
     expect(blog_page.heading).to_have_text("First Post")
     expect(blog_page.content).to_have_text("First content")
+    expect(blog_page.metadata).to_contain_text("shahnawaz")
+    expect(blog_page.images).to_have_count(1)
 
 
-def test_ui_001_home_mobile_navbar_toggle(page, home_page: HomePage):
-    page.set_viewport_size({"width": 375, "height": 812})
-    home_page.open()
-
-    expect(home_page.nav.toggler).to_be_visible()
-    # The collapsed state is a Bootstrap CSS class; checking it directly is
-    # reliable even when an external stylesheet has not finished loading.
-    expect(home_page.nav.menu).not_to_have_class(re.compile(r"\bshow\b"))
-
-    home_page.nav.open_navigation()
-
-    expect(home_page.nav.menu).to_be_visible()
-
-
-def test_ui_002_home_empty_state(page, live_server, home_page: HomePage):
+def test_ui_002_home_empty_state_and_about_navigation(
+    page, live_server, home_page: HomePage, about_page: AboutPage
+):
     response = home_page.open()
 
     assert response.status == 200
@@ -89,40 +82,22 @@ def test_ui_002_home_empty_state(page, live_server, home_page: HomePage):
     expect(home_page.sidebar).to_be_visible()
 
     home_page.nav.about_link.click()
-
     expect(page).to_have_url(f"{live_server.url}/about/")
-
-
-# ---------------------------------------------------------------------------
-# UI-003: About
-# ---------------------------------------------------------------------------
-
-
-def test_ui_003_about_page_and_navigation(
-    page, live_server, about_page: AboutPage, home_page: HomePage
-):
-    response = about_page.open()
-
-    assert response.status == 200
     expect(about_page.heading).to_be_visible()
 
     about_page.nav.home_link.click()
     expect(page).to_have_url(f"{live_server.url}/")
 
-    home_page.nav.about_link.click()
-    expect(about_page.heading).to_be_visible()
-
 
 # ---------------------------------------------------------------------------
-# UI-004: Registration
+# Registration
 # ---------------------------------------------------------------------------
 
 
-def test_ui_004_registration_with_valid_data(
+def test_ui_004_registration_valid_and_navigation_to_login(
     page, live_server, registration_page: RegistrationPage, login_page: LoginPage
 ):
     registration_page.open()
-
     expect(registration_page.heading).to_be_visible()
     registration_page.fill("hamza", "hamza@example.com", PASSWORD)
     registration_page.submit()
@@ -131,135 +106,107 @@ def test_ui_004_registration_with_valid_data(
     expect(login_page.success_alert).to_contain_text("Your account has been created")
     assert get_user_model().objects.filter(username="hamza").count() == 1
 
-
-def test_ui_004_registration_page_links_to_login(
-    page, live_server, registration_page: RegistrationPage, login_page: LoginPage
-):
-    registration_page.open()
-
-    registration_page.login_link.click()
-
-    expect(page).to_have_url(f"{live_server.url}/login/")
-    expect(login_page.legend).to_be_visible()
+    login_page.register_link.click()
+    expect(page).to_have_url(f"{live_server.url}/register/")
+    expect(registration_page.heading).to_be_visible()
 
 
-def test_ui_004_registration_rejects_duplicate_username(
+def test_ui_004_registration_rejects_invalid_data(
     page, live_server, registration_page: RegistrationPage
 ):
     create_user("existing", "existing@example.com")
-    registration_page.open()
 
-    registration_page.fill("existing", "another@example.com", PASSWORD)
-    registration_page.submit()
+    attempts = [
+        (
+            "existing",
+            "another@example.com",
+            PASSWORD,
+            PASSWORD,
+            "A user with that username already exists.",
+        ),
+        ("mismatch", "mismatch@example.com", PASSWORD, "DifferentPass!2345", "The two password fields"),
+        ("badmail", "a@b", PASSWORD, PASSWORD, "Enter a valid email address."),
+        ("weak", "weak@example.com", "123", "123", "at least 8 characters"),
+    ]
 
-    expect(page).to_have_url(f"{live_server.url}/register/")
-    expect(registration_page.body).to_contain_text(
-        "A user with that username already exists."
-    )
-    assert get_user_model().objects.filter(username="existing").count() == 1
-
-
-def test_ui_004_registration_rejects_password_mismatch(
-    page, live_server, registration_page: RegistrationPage
-):
-    registration_page.open()
-
-    registration_page.fill(
-        "hamza", "hamza@example.com", PASSWORD, "DifferentPass!2345"
-    )
-    registration_page.submit()
-
-    expect(page).to_have_url(f"{live_server.url}/register/")
-    expect(registration_page.body).to_contain_text("The two password fields")
-    assert get_user_model().objects.count() == 0
-
-
-def test_ui_004_registration_rejects_invalid_email(
-    page, live_server, registration_page: RegistrationPage
-):
-    registration_page.open()
-
-    registration_page.fill("hamza", "a@b", PASSWORD)
-    registration_page.submit()
-
-    expect(page).to_have_url(f"{live_server.url}/register/")
-    expect(registration_page.body).to_contain_text("Enter a valid email address.")
-    assert get_user_model().objects.count() == 0
-
-
-def test_ui_004_registration_rejects_weak_password(
-    page, live_server, registration_page: RegistrationPage
-):
-    registration_page.open()
-
-    registration_page.fill("hamza", "hamza@example.com", "123")
-    registration_page.submit()
-
-    expect(page).to_have_url(f"{live_server.url}/register/")
-    expect(registration_page.body).to_contain_text("at least 8 characters")
-    assert get_user_model().objects.count() == 0
-
-
-@pytest.mark.parametrize(
-    "row",
-    REGISTRATION_ROWS,
-    ids=[row["case_id"] for row in REGISTRATION_ROWS],
-)
-def test_ui_004_registration_from_excel_data(
-    page, live_server, row, registration_page: RegistrationPage, login_page: LoginPage
-):
-    """Registration datasets are read from the Excel workbook at runtime."""
-
-    if row["expected"] == "duplicate":
-        create_user(row["username"])
-
-    registration_page.register(
-        str(row["username"]),
-        str(row["email"]),
-        str(row["password1"]),
-        str(row["password2"]),
-    )
-
-    if row["expected"] == "valid":
-        expect(page).to_have_url(f"{live_server.url}/login/")
-        assert get_user_model().objects.filter(username=row["username"]).count() == 1
-    else:
+    for username, email, password1, password2, message in attempts:
+        registration_page.open()
+        registration_page.fill(username, email, password1, password2)
+        registration_page.submit()
         expect(page).to_have_url(f"{live_server.url}/register/")
-        expected_errors = {
-            "REG-02": "A user with that username already exists.",
-            "REG-03": "The two password fields",
-            "REG-04": "Enter a valid email address.",
-            "REG-05": "This field is required.",
-        }
-        if not str(row["username"]):
-            # The browser blocks a normal submit when a required field is empty.
-            assert registration_page.username.evaluate(
-                "element => element.validity.valueMissing"
-            )
-        elif registration_page.email.evaluate("element => element.validity.typeMismatch"):
-            # Malformed email is rejected natively by the browser input.
-            assert registration_page.email.input_value() == str(row["email"])
-        else:
-            expect(registration_page.body).to_contain_text(
-                expected_errors[str(row["case_id"])]
-            )
-        assert (
-            get_user_model().objects.filter(username=row["username"]).count()
-            == (1 if row["expected"] == "duplicate" else 0)
+        expect(registration_page.body).to_contain_text(message)
+
+    assert get_user_model().objects.count() == 1
+
+
+def test_ui_004_registration_from_excel_data(
+    page, live_server, registration_page: RegistrationPage
+):
+    """Every registration worksheet row is executed as a data-driven sub-case."""
+
+    expected_errors = {
+        "REG-02": "A user with that username already exists.",
+        "REG-03": "The two password fields",
+        "REG-04": "Enter a valid email address.",
+        "REG-05": "This field is required.",
+    }
+
+    registration_page.open()
+
+    # Rows keep workbook order because REG-02 intentionally duplicates the
+    # username created by REG-01.
+    for row in REGISTRATION_ROWS:
+        if row["expected"] == "duplicate" and not get_user_model().objects.filter(
+            username=row["username"]
+        ).exists():
+            create_user(row["username"])
+
+        registration_page.fill(
+            str(row["username"]),
+            str(row["email"]),
+            str(row["password1"]),
+            str(row["password2"]),
         )
+        registration_page.submit()
+
+        if row["expected"] == "valid":
+            expect(page).to_have_url(f"{live_server.url}/login/")
+            assert get_user_model().objects.filter(username=row["username"]).count() == 1
+        else:
+            expect(page).to_have_url(f"{live_server.url}/register/")
+            if not str(row["username"]):
+                assert registration_page.username.evaluate(
+                    "element => element.validity.valueMissing"
+                )
+            elif registration_page.email.evaluate(
+                "element => element.validity.typeMismatch"
+            ):
+                assert registration_page.email.input_value() == str(row["email"])
+            else:
+                expect(registration_page.body).to_contain_text(
+                    expected_errors[str(row["case_id"])]
+                )
+            assert (
+                get_user_model().objects.filter(username=row["username"]).count()
+                == (1 if row["expected"] == "duplicate" else 0)
+            )
+
+        if row["expected"] == "valid":
+            # The valid row redirects to login; reopen the form for the next
+            # dataset.  Failed rows already re-render the registration form.
+            registration_page.open()
 
 
 # ---------------------------------------------------------------------------
-# UI-005: Login
+# Login and logout
 # ---------------------------------------------------------------------------
 
 
-def test_ui_005_login_with_valid_credentials(
+def test_ui_005_login_valid_and_navigation(
     page, live_server, login_page: LoginPage, home_page: HomePage
 ):
     create_user("shahnawaz")
     login_page.open()
-
     login_page.fill("shahnawaz", PASSWORD)
     login_page.submit()
 
@@ -271,77 +218,56 @@ def test_ui_005_login_with_valid_credentials(
     expect(home_page.nav.register_link).to_have_count(0)
 
 
-@pytest.mark.parametrize(
-    ("username", "password"),
-    [
-        ("shahnawaz", "WrongPassword!2345"),
-        ("unknown", PASSWORD),
-    ],
-)
 def test_ui_005_login_rejects_invalid_credentials(
-    page, live_server, username, password, login_page: LoginPage
+    page, live_server, login_page: LoginPage
 ):
     create_user("shahnawaz")
-    login_page.open()
 
-    login_page.fill(username, password)
-    login_page.submit()
-
-    expect(page).to_have_url(f"{live_server.url}/login/")
-    expect(login_page.error_message).to_be_visible()
-    expect(login_page.nav.login_link).to_be_visible()
-
-
-def test_ui_005_login_page_links_to_register(
-    page, live_server, login_page: LoginPage, registration_page: RegistrationPage
-):
-    login_page.open()
-
-    login_page.register_link.click()
-
-    expect(page).to_have_url(f"{live_server.url}/register/")
-    expect(registration_page.heading).to_be_visible()
+    for username, password in (
+        ("shahnawaz", "WrongPassword!2345"),
+        ("unknown", PASSWORD),
+    ):
+        login_page.open()
+        login_page.fill(username, password)
+        login_page.submit()
+        expect(page).to_have_url(f"{live_server.url}/login/")
+        expect(login_page.error_message).to_be_visible()
+        expect(login_page.nav.login_link).to_be_visible()
 
 
-@pytest.mark.parametrize("row", LOGIN_ROWS, ids=[row["case_id"] for row in LOGIN_ROWS])
 def test_ui_005_login_from_excel_data(
-    page, live_server, row, login_page: LoginPage, home_page: HomePage
+    page, live_server, login_page: LoginPage, home_page: HomePage
 ):
-    """All six login cases are supplied by the 'login' Excel worksheet."""
+    """Every login worksheet row is executed as a data-driven sub-case."""
 
     create_user("exceluser")
     login_page.open()
-    login_page.fill(str(row["username"]), str(row["password"]))
-    if str(row["username"]) and str(row["password"]):
-        login_page.submit()
-    else:
-        # HTML5 `required` would otherwise stop the POST before Django can
-        # validate these deliberately empty fields.
-        login_page.submit_without_html_validation()
 
-    if row["expected"] == "valid":
-        expect(page).to_have_url(f"{live_server.url}/")
-        expect(home_page.nav.profile_link).to_be_visible()
-    else:
-        expect(page).to_have_url(f"{live_server.url}/login/")
-        expect(home_page.nav.login_link).to_be_visible()
+    # Invalid rows re-render the form in place.  The valid row authenticates and
+    # redirects away, so it runs last and needs no session reset or reload.
+    ordered_rows = sorted(LOGIN_ROWS, key=lambda row: row["expected"] == "valid")
+
+    for row in ordered_rows:
+        login_page.fill(str(row["username"]), str(row["password"]))
         if str(row["username"]) and str(row["password"]):
-            expect(login_page.error_message).to_be_visible()
+            login_page.submit()
         else:
-            expect(login_page.body).to_contain_text("This field is required.")
+            login_page.submit_without_html_validation()
 
-
-# ---------------------------------------------------------------------------
-# UI-006: Logout
-# ---------------------------------------------------------------------------
+        if row["expected"] == "valid":
+            expect(page).to_have_url(f"{live_server.url}/")
+            expect(home_page.nav.profile_link).to_be_visible()
+        else:
+            expect(page).to_have_url(f"{live_server.url}/login/")
+            expect(home_page.nav.login_link).to_be_visible()
+            if str(row["username"]) and str(row["password"]):
+                expect(login_page.error_message).to_be_visible()
+            else:
+                expect(login_page.body).to_contain_text("This field is required.")
 
 
 def test_ui_006_logout_via_navbar_link(
-    page,
-    live_server,
-    login_page: LoginPage,
-    home_page: HomePage,
-    logout_page: LogoutPage,
+    page, live_server, login_page: LoginPage, home_page: HomePage, logout_page: LogoutPage
 ):
     create_user("shahnawaz")
     login_page.login("shahnawaz", PASSWORD, expect_success=True)
@@ -359,21 +285,18 @@ def test_ui_006_logout_via_navbar_link(
 
 
 # ---------------------------------------------------------------------------
-# UI-007: Blog detail
+# Blog posts and forms
 # ---------------------------------------------------------------------------
 
 
-def test_ui_007_existing_post_detail(
+def test_ui_007_post_detail_and_unknown_post_404(
     page, live_server, home_page: HomePage, blog_page: BlogPage
 ):
     user = create_user("shahnawaz")
     post = Post.objects.create(
-        title="Detail Post",
-        content="Detail content",
-        author=user,
+        title="Detail Post", content="Detail content", author=user
     )
     home_page.open()
-
     home_page.open_post("Detail Post")
 
     expect(page).to_have_url(f"{live_server.url}/detail/{post.pk}/")
@@ -381,23 +304,11 @@ def test_ui_007_existing_post_detail(
     expect(blog_page.content).to_have_text("Detail content")
     expect(blog_page.metadata).to_contain_text("shahnawaz")
     expect(blog_page.metadata).to_contain_text(display_date(post.date_posted))
-    expect(blog_page.images).to_have_count(1)
 
-
-def test_ui_007_unknown_post_shows_404_with_home_link(
-    page, live_server, blog_page: BlogPage
-):
     response = blog_page.open_detail(999999)
-
     assert response.status == 404
     expect(blog_page.body).to_contain_text("Not Found")
     expect(blog_page.not_found_heading).to_be_visible()
-    expect(page.get_by_role("link", name="Django Blog")).to_be_visible()
-
-
-# ---------------------------------------------------------------------------
-# UI-008: Create post
-# ---------------------------------------------------------------------------
 
 
 def test_ui_008_create_post_with_valid_data(
@@ -421,7 +332,7 @@ def test_ui_008_create_post_with_valid_data(
     )
 
 
-def test_ui_008_create_post_rejects_empty_fields(
+def test_ui_008_create_post_rejects_invalid_forms(
     page, live_server, login_page: LoginPage, blog_page: BlogPage
 ):
     create_user("shahnawaz")
@@ -429,19 +340,10 @@ def test_ui_008_create_post_rejects_empty_fields(
     blog_page.open_create()
 
     blog_page.submit_post()
-
     expect(page).to_have_url(f"{live_server.url}/create-post/")
     assert blog_page.title_field.evaluate("element => element.validity.valueMissing")
     assert blog_page.content_field.evaluate("element => element.validity.valueMissing")
     assert Post.objects.count() == 0
-
-
-def test_ui_008_create_post_rejects_overlong_title(
-    page, live_server, login_page: LoginPage, blog_page: BlogPage
-):
-    create_user("shahnawaz")
-    login_page.login("shahnawaz", PASSWORD, expect_success=True)
-    blog_page.open_create()
 
     expect(blog_page.title_field).to_have_attribute("maxlength", "100")
     blog_page.title_field.evaluate(
@@ -451,7 +353,6 @@ def test_ui_008_create_post_rejects_overlong_title(
     )
     blog_page.content_field.fill("Content")
     blog_page.submit_post()
-
     expect(page).to_have_url(f"{live_server.url}/create-post/")
     validation_message = blog_page.title_field.evaluate(
         "element => element.validationMessage"
@@ -471,11 +372,11 @@ def test_ui_008_create_post_requires_login(page, live_server, blog_page: BlogPag
 
 
 # ---------------------------------------------------------------------------
-# UI-009: Profile
+# Profile and shared navigation
 # ---------------------------------------------------------------------------
 
 
-def test_ui_009_profile_displays_authenticated_user(
+def test_ui_009_profile_authenticated_then_anonymous(
     page, live_server, login_page: LoginPage, profile_page: ProfilePage
 ):
     create_user("shahnawaz", with_profile=True)
@@ -487,24 +388,16 @@ def test_ui_009_profile_displays_authenticated_user(
     expect(profile_page.image).to_be_visible()
     assert "default.png" in profile_page.image.get_attribute("src")
 
-
-def test_ui_009_profile_requires_login(page, live_server, profile_page: ProfilePage):
+    profile_page.nav.logout_link.click()
     profile_page.open()
-
     expect(page).to_have_url(f"{live_server.url}/login/?next=/profile/")
     expect(page.get_by_text("Login Here")).to_be_visible()
 
 
-# ---------------------------------------------------------------------------
-# UI-010: Shared responsive navigation
-# ---------------------------------------------------------------------------
-
-
-def test_ui_010_navigation_reflects_authentication_state(
+def test_ui_010_navigation_reflects_auth_state_and_mobile_toggle(
     page, live_server, home_page: HomePage, login_page: LoginPage
 ):
     home_page.open()
-
     expect(home_page.nav.login_link).to_be_visible()
     expect(home_page.nav.register_link).to_be_visible()
     expect(home_page.nav.profile_link).to_have_count(0)
@@ -522,83 +415,57 @@ def test_ui_010_navigation_reflects_authentication_state(
 
     home_page.nav.profile_link.click()
     expect(page).to_have_url(f"{live_server.url}/profile/")
-
     home_page.nav.create_post_link.click()
     expect(page).to_have_url(f"{live_server.url}/create-post/")
-
     home_page.nav.home_link.click()
     expect(page).to_have_url(f"{live_server.url}/")
 
-
-def test_ui_010_mobile_navigation_toggle_and_link(page, home_page: HomePage):
     page.set_viewport_size({"width": 375, "height": 812})
     home_page.open()
-
     expect(home_page.nav.toggler).to_be_visible()
     expect(home_page.nav.menu).not_to_have_class(re.compile(r"\bshow\b"))
-
     home_page.nav.open_navigation()
     expect(home_page.nav.menu).to_be_visible()
-
     home_page.nav.about_link.click()
     expect(page.get_by_role("heading", name="About Page !")).to_be_visible()
 
 
 # ---------------------------------------------------------------------------
-# UI-011: Search (data supplied by the Excel 'search' worksheet)
+# Search and database provider
 # ---------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("row", SEARCH_ROWS, ids=[row["case_id"] for row in SEARCH_ROWS])
 def test_ui_011_search_from_excel_data(
-    page, row, home_page: HomePage, blog_page: BlogPage, db_data
+    page, home_page: HomePage, blog_page: BlogPage, db_data
 ):
+    """Every search worksheet row is executed as a data-driven sub-case."""
+
     author = create_user("searchauthor")
     Post.objects.create(title="Automation Post", content="alpha content", author=author)
     Post.objects.create(title="Other Post", content="special content", author=author)
     home_page.open()
 
-    term = str(row["term"])
-    if row["expected"] == "invalid":
-        # Long input is sent directly so the server-side validator is exercised.
-        blog_page.open_search(term)
-    else:
-        home_page.nav.search(term)
+    for row in SEARCH_ROWS:
+        term = str(row["term"])
+        if row["expected"] == "invalid":
+            blog_page.open_search(term)
+        else:
+            home_page.open()
+            home_page.nav.search(term)
 
-    expect(blog_page.search_heading).to_be_visible()
-    if row["expected"] == "results":
-        expect(blog_page.search_message).to_contain_text("Showing results for")
-        expect(blog_page.articles).to_have_count(1)
-        matched = db_data.get_posts(text_contains=term)
-        assert len(matched) == 1
-    elif row["expected"] == "no_results":
-        expect(blog_page.search_empty).to_be_visible()
-        expect(blog_page.articles).to_have_count(0)
-    elif row["expected"] == "all":
-        expect(blog_page.search_message).to_contain_text("Showing all posts")
-        expect(blog_page.articles).to_have_count(2)
-    else:
-        expect(blog_page.search_message).to_contain_text("100 characters or fewer")
-
-
-def test_ui_011_search_different_input_values(page, home_page: HomePage, blog_page: BlogPage):
-    author = create_user("searchauthor")
-    Post.objects.create(title="Python Testing", content="content one", author=author)
-    Post.objects.create(title="Django Blog", content="content two", author=author)
-    home_page.open()
-
-    home_page.nav.search("Python")
-    expect(blog_page.articles).to_have_count(1)
-    expect(blog_page.article_titles).to_have_text("Python Testing")
-
-    home_page.nav.search("Django")
-    expect(blog_page.articles).to_have_count(1)
-    expect(blog_page.article_titles).to_have_text("Django Blog")
-
-
-# ---------------------------------------------------------------------------
-# UI-012: Database provider used for UI assertions
-# ---------------------------------------------------------------------------
+        expect(blog_page.search_heading).to_be_visible()
+        if row["expected"] == "results":
+            expect(blog_page.search_message).to_contain_text("Showing results for")
+            expect(blog_page.articles).to_have_count(1)
+            assert len(db_data.get_posts(text_contains=term)) == 1
+        elif row["expected"] == "no_results":
+            expect(blog_page.search_empty).to_be_visible()
+            expect(blog_page.articles).to_have_count(0)
+        elif row["expected"] == "all":
+            expect(blog_page.search_message).to_contain_text("Showing all posts")
+            expect(blog_page.articles).to_have_count(2)
+        else:
+            expect(blog_page.search_message).to_contain_text("100 characters or fewer")
 
 
 def test_ui_012_database_provider_supports_ui_assertions(

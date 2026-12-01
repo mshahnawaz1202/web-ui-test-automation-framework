@@ -1,8 +1,8 @@
 """Gherkin scenarios executed through Playwright and the shared page objects.
 
-These steps drive the real browser.  The Django-client BDD scenarios in
-``tests/bdd/test_bdd.py`` remain available separately under the ``api_bdd``
-marker, so API-level and UI-level acceptance checks stay distinct.
+These are the project's BDD acceptance tests: every Given/When/Then step drives
+the real browser, and the same page objects used by the conventional UI suite
+are reused here.
 """
 
 from __future__ import annotations

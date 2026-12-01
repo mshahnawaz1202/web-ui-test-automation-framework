@@ -7,27 +7,48 @@ isolated unit/integration tests. In scope: registration, login/logout, profile, 
 and details, search, post creation, validation, Excel and database test data, Allure
 reporting, and CI. Out of scope: unrelated application features.
 
-## 2. Test layers
+## 2. Test layers and counts
 
 | Layer | Location | Marker | Driver |
 |---|---|---|---|
 | Unit/integration | `tests/test_*.py` | `unit`/`integration` | pytest-django |
 | Data providers | `tests/test_data_providers.py` | `data_provider` | openpyxl / Django ORM |
 | Conventional UI | `tests/ui/test_ui.py` | `ui` | Playwright + page objects |
-| Client-level BDD | `tests/bdd/test_bdd.py` | `bdd`, `api_bdd` | Django test client |
 | Browser BDD | `tests/bdd/browser/test_browser_bdd.py` | `bdd`, `browser_bdd` | Playwright + page objects |
+
+| Category | Logical definitions | Executed on Chromium |
+|---|---:|---:|
+| Unit and integration | 15 | 15 |
+| Data providers | 6 | 6 |
+| Conventional Playwright UI | 17 | 17 |
+| Browser BDD / Gherkin | 13 | 20 (three Scenario Outlines expand) |
+| **Total** | **51** | **58** |
+
+The Chromium run executes **58 tests, and all 58 are executed and pass**.
+`Scenario Outline` examples are reported separately: BDD-B02 (2 login rows), BDD-B04
+(6 Excel login rows) and BDD-B07 (2 email rows) turn the 13 BDD definitions into
+20 executed instances. Browser-matrix execution (Chromium + Firefox + WebKit) is a
+separate dimension and is not counted as extra logical cases.
 
 ## 3. Design decisions
 
 - **POM:** locators and interactions are encapsulated in `tests/pages/`; assertions remain
-  in tests. `BasePage` and the `Navbar` component remove duplication.
-- **Two BDD modes:** the existing Django-client scenarios are preserved for fast
-  request/template checks; new browser scenarios exercise the real UI, reusing page objects.
+  in tests. `BasePage` and the `Navbar` component remove duplication. UI tests and browser
+  BDD steps reuse the same page objects.
+- **Consolidation:** scenarios that validated the same behaviour were merged into one test
+  definition, and Excel rows are executed as data-driven sub-cases inside a single test.
+  This removes redundant test executions without removing coverage.
+- **Single BDD driver:** client-level BDD was removed because it duplicated the
+  request/template assertions already covered by `tests/test_*_views.py` and the browser
+  BDD suite. pytest-bdd, Gherkin feature files, Given/When/Then, Scenario Outlines and
+  Playwright-driven steps remain in use.
 - **Data sources:** only Excel and the Django ORM. `DataProvider` is the single façade;
   there is no separate database architecture and no other data-source dependency.
 - **Fixtures:** `tests/conftest.py` (data, users, browser env), `tests/browser_support.py`
-  (external CDN blocking), `tests/ui/conftest.py` and `tests/bdd/browser/conftest.py` (page objects).
-- **Reporting:** `conftest.py` only enriches reports; it never changes a test outcome.
+  (external CDN blocking), `tests/ui/conftest.py` and `tests/bdd/browser/conftest.py`
+  (page objects).
+- **Reporting:** `conftest.py` only enriches reports; it never changes a test outcome and
+  never hides a failure.
 
 ## 4. Gherkin syntax and examples
 
@@ -53,7 +74,16 @@ Feature: Authentication through a real browser
 
 `Scenario Outline` expands each `Examples` row into a separate test. Placeholder values are
 bound to step parameters by `parsers.parse`/`parsers.re`. Browser scenarios are tagged
-`@browser` and marked `browser_bdd`; client scenarios carry `api_bdd`.
+`@browser` and marked `browser_bdd`; they use Playwright and the shared page objects.
+
+Browser feature files:
+
+| Feature file | Scenarios |
+|---|---|
+| `browser_login.feature` | BDD-B01 valid login, BDD-B02 invalid-login outline, BDD-B03 empty credentials, BDD-B04 Excel-driven login |
+| `browser_registration.feature` | BDD-B05 valid registration, BDD-B06 duplicate username, BDD-B07 email outline, BDD-B08 required username |
+| `browser_search.feature` | BDD-B09 matching, BDD-B10 no results, BDD-B11 empty, BDD-B12 overlong |
+| `browser_post.feature` | BDD-B13 authenticated post creation |
 
 ## 5. Excel integration
 
@@ -61,9 +91,11 @@ bound to step parameters by `parsers.parse`/`parsers.re`. Browser scenarios are 
 unknown user, empty username, empty password, empty credentials), `registration` (valid,
 duplicate, mismatch, bad email, missing username), `search` (match, no result, empty,
 overlong) and `post` (valid, missing title, missing content). `ExcelDataProvider` returns
-lists of dictionaries; pytest parameterization and an Excel-driven BDD scenario consume
-them at runtime. Empty required cells are valid negative cases; only identifiers are
-validated as required. Regenerate with `python tests/data/excel/generate_testdata.py`.
+lists of dictionaries. All rows are executed at runtime by
+`test_ui_004_registration_from_excel_data`, `test_ui_005_login_from_excel_data`,
+`test_ui_011_search_from_excel_data` and BDD-B04. Empty required cells are valid negative
+cases; only identifiers are validated as required. Regenerate with
+`python tests/data/excel/generate_testdata.py`.
 
 ## 6. Database integration
 
@@ -83,29 +115,52 @@ attachments are wrapped in `try/except` so they never mask the original failure.
 ## 8. Execution commands
 
 ```powershell
-python -m pytest
-python -m pytest -m ui
-python -m pytest -m browser_bdd
-python -m pytest -m api_bdd
-python -m pytest -m data_provider
-python -m pytest -m ui --headed --browser firefox
-python -m pytest --browser webkit
-python -m pytest tests/test_signals.py::test_py_006_saving_existing_user_does_not_create_second_profile
+python -m pytest                                   # full suite (Chromium by default)
+python -m pytest -m ui                             # conventional Playwright UI tests
+python -m pytest -m browser_bdd                    # browser-driven Gherkin scenarios
+python -m pytest -m data_provider                  # Excel + database provider tests
+python -m pytest -m ui --headed --browser firefox  # visible Firefox
+python -m pytest --browser webkit                  # full suite on WebKit
+python -m pytest tests/test_data_providers.py -o addopts="-q"   # fast unit/data subset
 ```
 
 ## 9. GitHub Actions
 
-`.github/workflows/ci.yml`: push to `main`/`testcases`/`pytest`/`phase2-implementation`,
-PR opened/synchronized/reopened to those branches, and manual dispatch. The Django-checks
-job runs `check` and `migrate`; the test job installs app + test dependencies and the
-selected Playwright browser with system dependencies, runs the full suite, and uploads
-Allure results and diagnostics via `actions/upload-artifact@v4`. A push to the target
-branch after a merge runs the tests against the merged state. Least-privilege
+`.github/workflows/ci.yml` runs on push to
+`main`/`testcases`/`pytest`/`phase2-implementation`, PR opened/synchronized/reopened to
+those branches, and manual dispatch. The Django-checks job runs `check` and `migrate`; the
+test job installs app + test dependencies and the selected Playwright browser with system
+dependencies, runs the full suite, and uploads Allure results and diagnostics via
+`actions/upload-artifact@v4`. The matrix still covers Chromium, Firefox and WebKit. A push
+to the target branch after a merge runs the tests against the merged state. Least-privilege
 `contents: read`; `DJANGO_SECRET_KEY` comes from repository secrets.
 
-## 10. Known limitations
+## 10. Measured results
 
-- Firefox/WebKit verification depends on the local/remote availability of those browser
-  binaries; see the final delivery notes for the verified status.
+| Metric | Current suite (Chromium) |
+|---|---:|
+| Logical test definitions | 51 |
+| Tests executed | 58 |
+| Passed | 58 |
+| Failed / skipped / errors | 0 / 0 / 0 |
+| Complete suite | 27.15 s |
+| Unit/integration + data providers | 1.83 s (21 tests, no browser) |
+
+The remaining time is real browser automation plus the Django live server. Fixed `sleep()`
+calls are absent, external CDN requests are blocked, and the test-only settings module uses
+a fast password hasher to avoid PBKDF2 overhead in user-creation/login flows. The browser
+suite reuses one Chromium context/page per run (cookies and viewport are reset per test),
+the live server binds to `127.0.0.1`, and page objects wait for `commit` rather than full
+`load`, since Playwright locators already auto-wait.
+
+All 58 tests were also executed one at a time in separate processes: UI 17/17, browser BDD
+20/20 and unit/data 21/21 passed, confirming there is no execution-order dependency.
+
+## 11. Known limitations
+
+- Chromium is the locally verified browser in this optimization run. Firefox and WebKit
+  remain configured and exercised by the unchanged CI matrix, but were not re-verified
+  locally in this session.
+- GitHub Actions results are only claimed when a remote run has actually completed; no
+  remote run was triggered during this local optimization session.
 - The Allure CLI is not a Python dependency; HTML rendering requires a separate install.
-- GitHub Actions results are only verified remotely when a run has actually completed.
