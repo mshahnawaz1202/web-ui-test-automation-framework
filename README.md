@@ -177,11 +177,39 @@ This opens the browser and executes all **58 tests** (17 UI + 20 BDD +
 21 unit/data). Plain `python -m pytest` runs the same suite because Chromium is
 the default and local runs are headed.
 
+### Change the browser speed (slow motion)
+
+Use Playwright's `--slowmo` option to add a delay after each browser action
+(click, fill, navigation). It does not modify the tests or add `time.sleep()`.
+
+```powershell
+# UI tests, 300 ms per browser action
+python -m pytest -m ui --browser chromium --headed --slowmo 300
+
+# BDD tests
+python -m pytest -m browser_bdd --browser chromium --headed --slowmo 300
+
+# All 58 tests
+python -m pytest --browser chromium --headed --slowmo 300
+```
+
+| `--slowmo` value | Effect |
+|---:|---|
+| `0` | Normal speed (default) |
+| `100` | Slightly slower |
+| `250` | Clearly visible |
+| `500` | Slow demonstration |
+| `1000` | Very slow |
+
+Only browser tests are affected; the 21 unit/data tests never launch a browser.
+Slow motion increases total execution time, so the measured times below use the
+default speed (`--slowmo 0`). To make slow motion permanent for local runs, add
+`--slowmo=250` to `addopts` in `pytest.ini`, but do not use it for CI.
+
 ### Other useful selections
 
 ```powershell
 python -m pytest -m data_provider                 # Excel/DB provider tests
-python -m pytest -m ui --headed --slowmo 250      # slower, more visible actions
 python -m pytest -m ui --browser firefox          # Firefox
 python -m pytest --browser webkit                 # WebKit
 python -m pytest -k login                         # by keyword
