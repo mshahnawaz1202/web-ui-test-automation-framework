@@ -131,24 +131,17 @@ bash ./setup_environment.sh
 | `DJANGO_SECRET_KEY` | Django secret key (GitHub secret in CI) | development fallback |
 | `DJANGO_DB_NAME` | SQLite database path | `db.sqlite3` |
 | `TEST_BROWSER` | Engine for runs that omit `--browser` (Chromium is the supported target) | `chromium` |
-| `TEST_HEADED` | `1`/`true` = headed, `0`/`false` = headless | headed locally, headless in CI |
+| `TEST_HEADED` | `1`/`true` = headed, `0`/`false` = headless | headless |
 | `TEST_DATA_SOURCE` | `excel` or `database` dataset selection | `excel` |
 
 ## 6. Running tests
 
-Chromium (Google Chrome's engine) is the only target browser. Local runs open a
-**visible Chromium window**; CI runs headless. Actions run at normal speed. Add
-`--slowmo 100` (or `250`) to slow Playwright actions down for a demonstration.
+Chromium (Google Chrome's engine) is the only target browser. Runs are **headless by
+default** (fastest, least variable, and identical to CI); add `--headed` to watch the
+browser. Actions run at normal speed; add `--slowmo 100` (or `250`) to slow them down.
 
-Run only **one** pytest command at a time. Each run opens its own Chromium
-window, so two overlapping runs produce two windows and slower execution.
-
-To force headless mode locally:
-
-```powershell
-$env:TEST_HEADED = "0"
-python -m pytest --browser chromium
-```
+Run only **one** pytest command at a time. Each run launches its own Chromium
+instance, so two overlapping runs compete for CPU and run slower.
 
 ### Test execution commands
 
@@ -239,7 +232,7 @@ runs, add `--slowmo=250` to `addopts` in `pytest.ini`, but do not use it for CI.
 | Tests executed | 58 |
 | Passed | 58 |
 | Failed / skipped | 0 / 0 |
-| Complete suite (headless) | 27–43 s across verified runs |
+| Complete suite (headless) | 31–44 s (three runs: 43.8, 33.3, 31.6 s) |
 | UI suite (headed, default local) | 27.49 s (17 tests) |
 
 The unit/integration and data-provider subset starts no browser, so its runtime is only

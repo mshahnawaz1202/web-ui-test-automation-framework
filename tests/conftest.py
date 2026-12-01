@@ -19,10 +19,9 @@ PASSWORD = "StrongPass!2345"
 def pytest_configure(config: pytest.Config) -> None:
     """Apply browser engine and visibility defaults.
 
-    Local runs open a visible Chromium window by default so UI tests can be
-    observed.  CI (``CI`` environment variable) stays headless.  An explicit
-    ``TEST_HEADED`` setting always wins: ``1``/``true`` forces headed and
-    ``0``/``false`` forces headless.
+    Runs are headless by default (fastest, least variable, and identical to CI).
+    Pass ``--headed`` or set ``TEST_HEADED=1`` to watch the browser.  ``CI`` never
+    forces headed mode.
 
     pytest-playwright reads ``config.option.browser`` during test generation,
     so setting it here (before collection) makes environment configuration work
@@ -37,9 +36,11 @@ def pytest_configure(config: pytest.Config) -> None:
 
     headed_setting = (os.environ.get("TEST_HEADED") or "").strip().lower()
     if not config.option.headed:
-        if headed_setting in {"0", "false", "no", "off"}:
-            pass
-        elif headed_from_environment() or not os.environ.get("CI"):
+        if headed_setting in {"1", "true", "yes", "on"}:
+            config.option.headed = True
+        elif headed_setting in {"0", "false", "no", "off"}:
+            config.option.headed = False
+        elif headed_from_environment():
             config.option.headed = True
 
     config.addinivalue_line(

@@ -124,10 +124,10 @@ python -m pytest -m ui --headed --slowmo 250       # slower, more visible UI act
 $env:TEST_HEADED = "0"; python -m pytest --browser chromium  # force headless
 ```
 
-Local runs are headed by default; CI runs headless because the `CI` environment
-variable is set. Actions run at normal speed unless `--slowmo <ms>` is supplied.
-`TEST_HEADED=0` forces headless locally. Run one pytest command at a time: each
-run launches its own Chromium window.
+Local runs are headless by default, exactly like CI. Pass `--headed` (or
+`TEST_HEADED=1`) to watch the browser. Actions run at normal speed unless
+`--slowmo <ms>` is supplied. Run one pytest command at a time: each run launches
+its own Chromium instance.
 
 ## 9. GitHub Actions
 
@@ -148,7 +148,7 @@ to the target branch after a merge runs the tests against the merged state. Leas
 | Tests executed | 58 |
 | Passed | 58 |
 | Failed / skipped / errors | 0 / 0 / 0 |
-| Complete suite (headless) | 27–43 s across verified runs |
+| Complete suite (headless) | 31–44 s (three runs: 43.8, 33.3, 31.6 s) |
 | UI suite (headed, default local) | 27.49 s (17 tests) |
 | Unit/integration + data providers | 3.30 s (21 tests, no browser) |
 
