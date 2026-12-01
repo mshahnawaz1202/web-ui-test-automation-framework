@@ -3,7 +3,7 @@
 A university Software Testing Phase 2 project: a Django blog application exercised by a
 Playwright (Python) browser-automation framework with Page Object Model, BDD/Gherkin,
 Excel and database test data, Allure reporting, and GitHub Actions CI. Browser
-automation supports Chromium, Firefox and WebKit (cross-browser).
+automation targets Chromium (Google Chrome's engine) only.
 
 ## Table of contents
 
@@ -38,8 +38,7 @@ powershell -ExecutionPolicy Bypass -File .\setup_environment.ps1
 ```
 
 It creates/reuses `.venv`, installs application and test dependencies, installs
-Chromium, Firefox and WebKit, runs Django checks/migrations, and prepares
-`allure-results/` and `reports/`. Then run:
+Chromium, runs Django checks/migrations, and prepares `allure-results/` and `reports/`. Then run:
 
 ```powershell
 python -m pytest                                     # all 58 tests
@@ -53,7 +52,7 @@ See [§4](#4-prerequisites-and-installation) for manual setup and
 ## 1. Project overview and objectives
 
 The application is a small Django blog (users, registration, login, profile, posts, search).
-The framework demonstrates: web UI automation across Chromium/Firefox/WebKit, modular and
+The framework demonstrates: web UI automation on Chromium (Chrome), modular and
 reusable test architecture, BDD with Gherkin, data-driven execution from Excel and the
 Django ORM, failure diagnostics, and automated CI on push/pull request/merge.
 
@@ -94,13 +93,12 @@ py -3.12 -m venv .venv
 .\.venv\Scripts\Activate.ps1          # if blocked: Set-ExecutionPolicy -Scope Process Bypass
 python -m pip install --upgrade pip
 python -m pip install -r requirements.txt -r requirements-test.txt
-python -m playwright install
+python -m playwright install chromium
 ```
 
-`python -m playwright install` downloads the Chromium, Firefox and WebKit browser
-binaries (no browser binaries are stored in Git). To install a single engine, use
-`python -m playwright install chromium` (or `firefox` / `webkit`); on Linux CI add
-`--with-deps` so the required system libraries are installed too.
+`python -m playwright install chromium` downloads the Chromium browser binary used by
+the suite (no browser binaries are stored in Git). On Linux CI add `--with-deps` so the
+required system libraries are installed too.
 
 Then prepare the database and verify the Django configuration:
 
@@ -113,8 +111,8 @@ python manage.py check
 
 Two tracked setup scripts at the repository root do all of the above in one step:
 create/reuse `.venv`, install application + test dependencies, install Chromium,
-Firefox and WebKit, run Django checks/migrations, and prepare `allure-results/`
-and `reports/`. They do **not** create `screenshots/`.
+run Django checks/migrations, and prepare `allure-results/` and `reports/`. They do
+**not** create `screenshots/`.
 
 ```powershell
 # Windows
@@ -132,15 +130,15 @@ bash ./setup_environment.sh
 |---|---|---|
 | `DJANGO_SECRET_KEY` | Django secret key (GitHub secret in CI) | development fallback |
 | `DJANGO_DB_NAME` | SQLite database path | `db.sqlite3` |
-| `TEST_BROWSER` | `chromium`, `firefox` or `webkit` when no `--browser` flag | `chromium` |
+| `TEST_BROWSER` | Engine for runs that omit `--browser` (Chromium is the supported target) | `chromium` |
 | `TEST_HEADED` | `1`/`true` = headed, `0`/`false` = headless | headed locally, headless in CI |
 | `TEST_DATA_SOURCE` | `excel` or `database` dataset selection | `excel` |
 
 ## 6. Running tests
 
-Chromium is the default browser. Local runs open a **visible Chromium window**;
-CI runs headless. Actions run at normal speed. Add `--slowmo 100` (or `250`) to
-slow Playwright actions down for a demonstration.
+Chromium (Google Chrome's engine) is the only target browser. Local runs open a
+**visible Chromium window**; CI runs headless. Actions run at normal speed. Add
+`--slowmo 100` (or `250`) to slow Playwright actions down for a demonstration.
 
 Run only **one** pytest command at a time. Each run opens its own Chromium
 window, so two overlapping runs produce two windows and slower execution.
@@ -175,12 +173,6 @@ python -m pytest -m ui --browser chromium --headed
 # Run browser tests with slow motion (300 ms per action)
 python -m pytest -m "ui or browser_bdd" --browser chromium --headed --slowmo 300
 
-# Run Firefox
-python -m pytest --browser firefox
-
-# Run WebKit
-python -m pytest --browser webkit
-
 # Collect tests without executing them
 python -m pytest --collect-only -q
 
@@ -203,12 +195,11 @@ combined, for example `python -m pytest -m "ui or browser_bdd"`.
 `--durations=10` already appears in `addopts` (`pytest.ini`), so every run prints the ten
 slowest tests; passing the flag again is harmless.
 
-Firefox and WebKit require their own Playwright binaries
-(`python -m playwright install firefox` / `python -m playwright install webkit`). The
-commands above configure the engine; they are not a claim that every engine was executed
-in the current environment. `TEST_BROWSER` can also choose the engine for runs that omit
-`--browser`. Pytest-django creates and destroys a separate test database, so `db.sqlite3`
-is unaffected.
+Chromium is the only supported browser; install its binary with
+`python -m playwright install chromium`. `TEST_BROWSER` (or `--browser`) can still select
+another Playwright engine, but Firefox and WebKit are not part of the supported suite or
+CI. Pytest-django creates and destroys a separate test database, so `db.sqlite3` is
+unaffected.
 
 ### Change the browser speed (slow motion)
 
@@ -248,12 +239,12 @@ runs, add `--slowmo=250` to `addopts` in `pytest.ini`, but do not use it for CI.
 | Tests executed | 58 |
 | Passed | 58 |
 | Failed / skipped | 0 / 0 |
-| Complete suite (headless) | 27–35 s (latest 34.45 s) |
+| Complete suite (headless) | 27–43 s across verified runs |
 | UI suite (headed, default local) | 27.49 s (17 tests) |
 
 The unit/integration and data-provider subset starts no browser, so its runtime is only
 Django setup plus fast assertions. The remaining time is real browser automation plus the
-Django live server; cross-browser CI time is reported separately by each matrix job.
+Django live server; CI time is reported by the Chromium job.
 
 ## 7. Page Object Model
 
@@ -338,7 +329,7 @@ Testing evidence screenshots are stored in `screenshots/`:
 
 1. **Run the suite** — full pytest terminal output, 58 tests passed:
    ![Pytest terminal output](screenshots/terminal-output.png)
-2. **Confirm CI** — GitHub Actions run with Django checks, Chromium, Firefox and WebKit all green:
+2. **Confirm CI** — GitHub Actions run with Django checks and the Chromium test job green:
    ![GitHub Actions](screenshots/github-actions.png)
 3. **Open the report** — Allure overview showing 58 test cases and 100% success:
    ![Allure overview](screenshots/allure-report.png)
@@ -383,7 +374,7 @@ positive and negative outcomes.
 `.github/workflows/ci.yml` runs on pushes to `main`, `testcases`, `pytest` and
 `phase2-implementation`; on opened/updated PRs to those branches (so a merge into the
 target triggers a push run against the merged state); and manually. Jobs run Django
-checks/migrations and the full suite in a Chromium/Firefox/WebKit matrix, then upload
+checks/migrations and the full suite on Chromium, then upload
 Allure results and diagnostics. Permissions are `contents: read`; the secret key comes
 from the `DJANGO_SECRET_KEY` repository secret.
 

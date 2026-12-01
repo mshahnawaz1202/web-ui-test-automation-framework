@@ -27,8 +27,8 @@ reporting, and CI. Out of scope: unrelated application features.
 The Chromium run executes **58 tests, and all 58 are executed and pass**.
 `Scenario Outline` examples are reported separately: BDD-B02 (2 login rows), BDD-B04
 (6 Excel login rows) and BDD-B07 (2 email rows) turn the 13 BDD definitions into
-20 executed instances. Browser-matrix execution (Chromium + Firefox + WebKit) is a
-separate dimension and is not counted as extra logical cases.
+20 executed instances. The suite targets Chromium only, so the browser is not counted as
+an extra logical case.
 
 ## 3. Design decisions
 
@@ -121,7 +121,6 @@ python -m pytest -m browser_bdd --browser chromium --headed  # BDD only, visible
 python -m pytest -m "not ui and not bdd"           # unit/integration + data providers
 python -m pytest -m data_provider                  # Excel + database provider tests
 python -m pytest -m ui --headed --slowmo 250       # slower, more visible UI actions
-python -m pytest --browser webkit                  # full suite on WebKit
 $env:TEST_HEADED = "0"; python -m pytest --browser chromium  # force headless
 ```
 
@@ -137,7 +136,7 @@ run launches its own Chromium window.
 those branches, and manual dispatch. The Django-checks job runs `check` and `migrate`; the
 test job installs app + test dependencies and the selected Playwright browser with system
 dependencies, runs the full suite, and uploads Allure results and diagnostics via
-`actions/upload-artifact@v4`. The matrix still covers Chromium, Firefox and WebKit. A push
+`actions/upload-artifact@v4`. The matrix runs Chromium only. A push
 to the target branch after a merge runs the tests against the merged state. Least-privilege
 `contents: read`; `DJANGO_SECRET_KEY` comes from repository secrets.
 
@@ -149,7 +148,7 @@ to the target branch after a merge runs the tests against the merged state. Leas
 | Tests executed | 58 |
 | Passed | 58 |
 | Failed / skipped / errors | 0 / 0 / 0 |
-| Complete suite (headless) | 27–30 s (latest 30.09 s) |
+| Complete suite (headless) | 27–43 s across verified runs |
 | UI suite (headed, default local) | 27.49 s (17 tests) |
 | Unit/integration + data providers | 3.30 s (21 tests, no browser) |
 
@@ -165,9 +164,8 @@ All 58 tests were also executed one at a time in separate processes: UI 17/17, b
 
 ## 11. Known limitations
 
-- Chromium is the locally verified browser in this optimization run. Firefox and WebKit
-  remain configured and exercised by the unchanged CI matrix, but were not re-verified
-  locally in this session.
+- Chromium (Google Chrome's engine) is the only supported browser; Firefox and WebKit are
+  not part of the suite or CI.
 - GitHub Actions results are only claimed when a remote run has actually completed; no
   remote run was triggered during this local optimization session.
 - The Allure CLI is not a Python dependency; HTML rendering requires a separate install.

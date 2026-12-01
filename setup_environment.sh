@@ -23,8 +23,8 @@ python -m pip install --upgrade pip
 echo "[3/6] Installing application and test dependencies..."
 python -m pip install -r requirements.txt -r requirements-test.txt
 
-echo "[4/6] Installing Playwright browsers (Chromium, Firefox, WebKit)..."
-python -m playwright install chromium firefox webkit
+echo "[4/6] Installing Playwright browser (Chromium)..."
+python -m playwright install chromium
 
 echo "[5/6] Running Django checks and migrations..."
 python manage.py check

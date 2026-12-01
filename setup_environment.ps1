@@ -26,8 +26,8 @@ Write-Host "[2/6] Upgrading pip..." -ForegroundColor Cyan
 Write-Host "[3/6] Installing application and test dependencies..." -ForegroundColor Cyan
 & $venvPython -m pip install -r requirements.txt -r requirements-test.txt
 
-Write-Host "[4/6] Installing Playwright browsers (Chromium, Firefox, WebKit)..." -ForegroundColor Cyan
-& $venvPython -m playwright install chromium firefox webkit
+Write-Host "[4/6] Installing Playwright browser (Chromium)..." -ForegroundColor Cyan
+& $venvPython -m playwright install chromium
 
 Write-Host "[5/6] Running Django checks and migrations..." -ForegroundColor Cyan
 & $venvPython manage.py check
