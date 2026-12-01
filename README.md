@@ -41,8 +41,8 @@ It creates/reuses `.venv`, installs application and test dependencies, installs
 Chromium, runs Django checks/migrations, and prepares `allure-results/` and `reports/`. Then run:
 
 ```powershell
-python -m pytest                                     # all 58 tests
-python -m pytest -m ui --browser chromium --headed   # conventional UI tests only
+python -m pytest                                     # all 58 tests (headless)
+python -m pytest -m ui --browser chromium            # conventional UI tests only
 allure generate allure-results -o allure-report --clean
 ```
 
@@ -152,16 +152,16 @@ All commands below assume the virtual environment is active.
 python -m pytest
 
 # Run all browser tests: UI + browser BDD (37)
-python -m pytest -m "ui or browser_bdd" --browser chromium --headed
+python -m pytest -m "ui or browser_bdd" --browser chromium
 
 # Run non-browser tests: unit, integration and data providers (21)
 python -m pytest -m "not ui and not bdd"
 
 # Run BDD tests (20)
-python -m pytest -m browser_bdd --browser chromium --headed
+python -m pytest -m browser_bdd --browser chromium
 
 # Run conventional UI tests (17)
-python -m pytest -m ui --browser chromium --headed
+python -m pytest -m ui --browser chromium
 
 # Run browser tests with slow motion (300 ms per action)
 python -m pytest -m "ui or browser_bdd" --browser chromium --headed --slowmo 300
@@ -193,6 +193,20 @@ Chromium is the only supported browser; install its binary with
 another Playwright engine, but Firefox and WebKit are not part of the supported suite or
 CI. Pytest-django creates and destroys a separate test database, so `db.sqlite3` is
 unaffected.
+
+### Watch the browser (headed)
+
+Runs are headless by default. Add `--headed` (or set `TEST_HEADED=1`) to watch the
+browser:
+
+```powershell
+python -m pytest -m ui --browser chromium --headed            # UI only, visible
+python -m pytest -m browser_bdd --browser chromium --headed   # BDD only, visible
+python -m pytest --browser chromium --headed                  # all 58, visible
+```
+
+Headed mode is slower (UI ~32 s vs ~17 s headless) and is intended for demos and
+debugging, not for timing measurements.
 
 ### Change the browser speed (slow motion)
 
@@ -232,7 +246,7 @@ runs, add `--slowmo=250` to `addopts` in `pytest.ini`, but do not use it for CI.
 | Tests executed | 58 |
 | Passed | 58 |
 | Failed / skipped | 0 / 0 |
-| Complete suite (headless) | 31–44 s (three runs: 43.8, 33.3, 31.6 s) |
+| Complete suite (headless) | 31–44 s (runs: 43.8, 33.3, 31.6, 32.0 s) |
 | UI suite (headed, default local) | 27.49 s (17 tests) |
 
 The unit/integration and data-provider subset starts no browser, so its runtime is only
