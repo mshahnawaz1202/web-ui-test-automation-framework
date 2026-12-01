@@ -143,8 +143,8 @@ to the target branch after a merge runs the tests against the merged state. Leas
 | Tests executed | 58 |
 | Passed | 58 |
 | Failed / skipped / errors | 0 / 0 / 0 |
-| Complete suite | 27.15 s |
-| Unit/integration + data providers | 1.83 s (21 tests, no browser) |
+| Complete suite | 27–30 s (latest 30.09 s) |
+| Unit/integration + data providers | 3.30 s (21 tests, no browser) |
 
 The remaining time is real browser automation plus the Django live server. Fixed `sleep()`
 calls are absent, external CDN requests are blocked, and the test-only settings module uses

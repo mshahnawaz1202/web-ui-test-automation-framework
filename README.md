@@ -134,38 +134,51 @@ bash ./setup_environment.sh
 
 ## 6. Running tests
 
+Chromium is the default browser. The explicit `--browser chromium` form is shown
+so the command matches the verified local configuration exactly.
+
+### Run each suite separately
+
+| Suite | Command | Tests |
+|---|---|---:|
+| UI (Playwright) | `python -m pytest -m ui --browser chromium` | 17 |
+| BDD (Gherkin) | `python -m pytest -m browser_bdd --browser chromium` | 20 |
+| Unit/integration and data providers | `python -m pytest -m "not ui and not bdd"` | 21 |
+
 ```powershell
-python -m pytest                                  # entire suite
-python -m pytest -m ui                            # Playwright UI tests
-python -m pytest -m browser_bdd                   # browser-driven BDD
+# UI tests only
+python -m pytest -m ui --browser chromium
+
+# Browser BDD/Gherkin tests only
+python -m pytest -m browser_bdd --browser chromium
+
+# Unit, integration and Excel/database provider tests only (no browser)
+python -m pytest -m "not ui and not bdd"
+```
+
+### Run all suites at once
+
+```powershell
+python -m pytest --browser chromium
+```
+
+This executes all **58 tests** (17 UI + 20 BDD + 21 unit/data). Plain
+`python -m pytest` runs the same suite because Chromium is the default.
+
+### Other useful selections
+
+```powershell
 python -m pytest -m data_provider                 # Excel/DB provider tests
-python -m pytest tests/ui -m ui --headed          # visible browser
+python -m pytest -m ui --headed                   # visible Chromium
 python -m pytest -m ui --browser firefox          # Firefox
-python -m pytest --browser webkit                 # WebKit (full suite)
+python -m pytest --browser webkit                 # WebKit
 python -m pytest -k login                         # by keyword
 python -m pytest --collect-only                   # list tests
+python -m pytest --browser chromium --browser firefox --browser webkit  # all three
 ```
 
+Markers can be combined, e.g. `python -m pytest -m "ui or browser_bdd"`.
 Pytest-django creates and destroys a separate test database; `db.sqlite3` is unaffected.
-
-### Run each suite separately, or all at once
-
-```powershell
-# --- Each suite on its own ---
-python -m pytest tests/test_blog_forms.py tests/test_blog_models.py tests/test_blog_views.py tests/test_signals.py tests/test_user_forms.py tests/test_user_models.py tests/test_user_views.py   # unit/integration only
-python -m pytest -m data_provider          # Excel + database provider tests
-python -m pytest -m ui                     # conventional Playwright UI tests only
-python -m pytest -m browser_bdd            # browser-driven Gherkin scenarios only
-python -m pytest -m bdd                    # Gherkin/BDD scenarios
-
-# --- All suites at once (single command) ---
-python -m pytest
-
-# --- All suites at once across all three browsers (single command) ---
-python -m pytest --browser chromium --browser firefox --browser webkit
-```
-
-Markers can also be combined, e.g. `python -m pytest -m "ui or browser_bdd"`.
 
 ### Measured execution time (Chromium)
 
@@ -175,7 +188,7 @@ Markers can also be combined, e.g. `python -m pytest -m "ui or browser_bdd"`.
 | Tests executed | 58 |
 | Passed | 58 |
 | Failed / skipped | 0 / 0 |
-| Complete suite | 27.15 s |
+| Complete suite | 27–30 s (latest 30.09 s) |
 
 The unit/integration and data-provider subset starts no browser, so its runtime is only
 Django setup plus fast assertions. The remaining time is real browser automation plus the
