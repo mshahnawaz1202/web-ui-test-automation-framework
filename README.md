@@ -42,8 +42,8 @@ Chromium, Firefox and WebKit, runs Django checks/migrations, and prepares
 `allure-results/` and `reports/`. Then run:
 
 ```powershell
-python -m pytest                     # all 58 Chromium tests at once
-python -m pytest -m ui               # UI tests only
+python -m pytest                                     # all 58 tests
+python -m pytest -m ui --browser chromium --headed   # conventional UI tests only
 allure generate allure-results -o allure-report --clean
 ```
 
@@ -87,22 +87,26 @@ Playwright 1.55, Allure-pytest, openpyxl, GitHub Actions.
 
 ## 4. Prerequisites and installation
 
+### Installation
+
 ```powershell
 py -3.12 -m venv .venv
 .\.venv\Scripts\Activate.ps1          # if blocked: Set-ExecutionPolicy -Scope Process Bypass
 python -m pip install --upgrade pip
 python -m pip install -r requirements.txt -r requirements-test.txt
-python manage.py migrate
-python manage.py check
+python -m playwright install
 ```
 
-Browser binaries are downloaded separately (no browser binaries are stored in Git):
+`python -m playwright install` downloads the Chromium, Firefox and WebKit browser
+binaries (no browser binaries are stored in Git). To install a single engine, use
+`python -m playwright install chromium` (or `firefox` / `webkit`); on Linux CI add
+`--with-deps` so the required system libraries are installed too.
+
+Then prepare the database and verify the Django configuration:
 
 ```powershell
-python -m playwright install chromium
-python -m playwright install firefox
-python -m playwright install webkit
-# Linux CI: python -m playwright install --with-deps <browser>
+python manage.py migrate
+python manage.py check
 ```
 
 ### Automated environment setup script
@@ -148,49 +152,79 @@ $env:TEST_HEADED = "0"
 python -m pytest --browser chromium
 ```
 
-### Run each suite separately
+### Test execution commands
 
-| Suite | Command | Tests |
-|---|---|---:|
-| UI (Playwright) | `python -m pytest -m ui --browser chromium --headed` | 17 |
-| BDD (Gherkin) | `python -m pytest -m browser_bdd --browser chromium --headed` | 20 |
-| Unit/integration and data providers | `python -m pytest -m "not ui and not bdd"` | 21 |
+All commands below assume the virtual environment is active.
 
 ```powershell
-# UI tests only (browser opens)
-python -m pytest -m ui --browser chromium --headed
+# Run all tests (58: 37 browser + 21 non-browser)
+python -m pytest
 
-# Browser BDD/Gherkin tests only (browser opens)
+# Run all browser tests: UI + browser BDD (37)
+python -m pytest -m "ui or browser_bdd" --browser chromium --headed
+
+# Run non-browser tests: unit, integration and data providers (21)
+python -m pytest -m "not ui and not bdd"
+
+# Run BDD tests (20)
 python -m pytest -m browser_bdd --browser chromium --headed
 
-# Unit, integration and Excel/database provider tests only (no browser)
-python -m pytest -m "not ui and not bdd"
+# Run conventional UI tests (17)
+python -m pytest -m ui --browser chromium --headed
+
+# Run browser tests with slow motion (300 ms per action)
+python -m pytest -m "ui or browser_bdd" --browser chromium --headed --slowmo 300
+
+# Run Firefox
+python -m pytest --browser firefox
+
+# Run WebKit
+python -m pytest --browser webkit
+
+# Collect tests without executing them
+python -m pytest --collect-only -q
+
+# Display the 10 slowest tests
+python -m pytest --durations=10
 ```
 
-### Run all suites at once
+| Selection | Command | Tests |
+|---|---|---:|
+| All tests | `python -m pytest` | 58 |
+| Browser tests (UI + browser BDD) | `python -m pytest -m "ui or browser_bdd"` | 37 |
+| Non-browser tests | `python -m pytest -m "not ui and not bdd"` | 21 |
+| BDD scenarios | `python -m pytest -m browser_bdd` | 20 |
+| Conventional UI | `python -m pytest -m ui` | 17 |
 
-```powershell
-python -m pytest --browser chromium --headed
-```
+`bdd` selects the same 20 scenarios as `browser_bdd`; `browser_bdd` is the explicit
+browser-driven marker. The 21 non-browser tests never launch a browser. Markers can be
+combined, for example `python -m pytest -m "ui or browser_bdd"`.
 
-This opens the browser and executes all **58 tests** (17 UI + 20 BDD +
-21 unit/data). Plain `python -m pytest` runs the same suite because Chromium is
-the default and local runs are headed.
+`--durations=10` already appears in `addopts` (`pytest.ini`), so every run prints the ten
+slowest tests; passing the flag again is harmless.
+
+Firefox and WebKit require their own Playwright binaries
+(`python -m playwright install firefox` / `python -m playwright install webkit`). The
+commands above configure the engine; they are not a claim that every engine was executed
+in the current environment. `TEST_BROWSER` can also choose the engine for runs that omit
+`--browser`. Pytest-django creates and destroys a separate test database, so `db.sqlite3`
+is unaffected.
 
 ### Change the browser speed (slow motion)
 
-Use Playwright's `--slowmo` option to add a delay after each browser action
-(click, fill, navigation). It does not modify the tests or add `time.sleep()`.
+Use Playwright's `--slowmo` option (pytest-playwright 0.7.0) to add a delay after each
+browser action (click, fill, navigation). It does not modify the tests or add
+`time.sleep()`.
 
 ```powershell
 # UI tests, 300 ms per browser action
 python -m pytest -m ui --browser chromium --headed --slowmo 300
 
-# BDD tests
+# Browser BDD tests
 python -m pytest -m browser_bdd --browser chromium --headed --slowmo 300
 
-# All 58 tests
-python -m pytest --browser chromium --headed --slowmo 300
+# All browser tests
+python -m pytest -m "ui or browser_bdd" --browser chromium --headed --slowmo 300
 ```
 
 | `--slowmo` value | Effect |
@@ -198,27 +232,13 @@ python -m pytest --browser chromium --headed --slowmo 300
 | `0` | Normal speed (default) |
 | `100` | Slightly slower |
 | `250` | Clearly visible |
+| `300` | Slower demonstration |
 | `500` | Slow demonstration |
 | `1000` | Very slow |
 
-Only browser tests are affected; the 21 unit/data tests never launch a browser.
-Slow motion increases total execution time, so the measured times below use the
-default speed (`--slowmo 0`). To make slow motion permanent for local runs, add
-`--slowmo=250` to `addopts` in `pytest.ini`, but do not use it for CI.
-
-### Other useful selections
-
-```powershell
-python -m pytest -m data_provider                 # Excel/DB provider tests
-python -m pytest -m ui --browser firefox          # Firefox
-python -m pytest --browser webkit                 # WebKit
-python -m pytest -k login                         # by keyword
-python -m pytest --collect-only                   # list tests
-python -m pytest --browser chromium --browser firefox --browser webkit  # all three
-```
-
-Markers can be combined, e.g. `python -m pytest -m "ui or browser_bdd"`.
-Pytest-django creates and destroys a separate test database; `db.sqlite3` is unaffected.
+Only browser tests are affected. Slow motion increases total execution time, so the
+measured times below use the default speed (`--slowmo 0`). To make it permanent for local
+runs, add `--slowmo=250` to `addopts` in `pytest.ini`, but do not use it for CI.
 
 ### Measured execution time (Chromium)
 
@@ -228,7 +248,7 @@ Pytest-django creates and destroys a separate test database; `db.sqlite3` is una
 | Tests executed | 58 |
 | Passed | 58 |
 | Failed / skipped | 0 / 0 |
-| Complete suite (headless) | 27–30 s (latest 30.09 s) |
+| Complete suite (headless) | 27–35 s (latest 34.45 s) |
 | UI suite (headed, default local) | 27.49 s (17 tests) |
 
 The unit/integration and data-provider subset starts no browser, so its runtime is only
@@ -283,24 +303,36 @@ Two sources are supported — Excel and the Django ORM database:
 failure screenshots, page URL/title, captured logs/stdout/stderr and browser details.
 Screenshot failures are swallowed so they cannot hide the real test failure.
 
+### Allure reporting commands
+
+The `allure` commands require the Allure command-line tool to be installed and available on
+`PATH` (see the prerequisite note at the end of this section).
+
 ```powershell
-# Generate result files (pytest already does this on every run)
-python -m pytest
+# Generate test results (allure-pytest writes them during the run)
+python -m pytest --alluredir=allure-results
 
-# Serve a fresh report directly from the result files (opens a local web server)
-allure serve allure-results --host 127.0.0.1 --port 64222
-
-# Or build a static HTML report once, then open/serve it
+# Build the HTML report (--clean clears the report output folder only)
 allure generate allure-results -o allure-report --clean
-allure open allure-report --host 127.0.0.1 --port 64222
 
-# Self-contained single HTML file: double-click allure-single/index.html (no server)
-allure generate allure-results -o allure-single --clean --single-file
+# Open the HTML report (starts a local server and opens a browser)
+allure open allure-report
+
+# Alternatively, serve the report directly from the result files
+allure serve allure-results
 ```
 
-The committed `allure-report.html` is regenerated from the latest Chromium run
-(58 tests). Regenerate it from `allure-results/` with the Allure CLI whenever
-new results are produced:
+`pytest.ini` already sets `--alluredir=allure-results` and `--clean-alluredir` in
+`addopts`, so a plain `python -m pytest` also writes fresh results and removes the
+previous result files before the run; passing `--alluredir=allure-results` explicitly is
+equivalent. `allure generate --clean` removes the previous `allure-report/` output but
+does **not** delete `allure-results/`.
+
+Optional single-file report (no server required):
+
+```powershell
+allure generate allure-results -o allure-single --clean --single-file
+```
 
 Testing evidence screenshots are stored in `screenshots/`:
 
@@ -318,12 +350,12 @@ Testing evidence screenshots are stored in `screenshots/`:
 Failure screenshots from UI tests are also written to this folder by `conftest.py`
 when a test fails. Only PNG evidence images are stored here.
 
-`allure serve` and `allure open` keep a local web server running; open
-`http://127.0.0.1:64222/` in your browser and press `Ctrl+C` in PowerShell to
-stop it. The Allure CLI (2.35.1) requires Java 17+ and is installed separately
-from the Python dependencies. In this environment a portable JRE + Allure CLI
-were installed under `%TEMP%\opencode\allure-tools`; set `JAVA_HOME` to the JRE
-folder and prepend `allure-2.35.1\bin` to `PATH` before running the commands.
+`allure serve` and `allure open` keep a local web server running and print the URL
+(by default `http://127.0.0.1:<port>/`); press `Ctrl+C` in PowerShell to stop it.
+The Allure CLI (2.35.1) requires Java 17+ and is installed separately from the
+Python dependencies. In this environment a portable JRE + Allure CLI were installed
+under `%TEMP%\opencode\allure-tools`; set `JAVA_HOME` to the JRE folder and prepend
+`allure-2.35.1\bin` to `PATH` before running the commands.
 
 CI uploads
 `allure-results/` and diagnostics as artifacts.
